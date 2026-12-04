@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+backend/venv/
+__pycache__/
+*.pyc
+
+# Environment & Secrets
+.env
+.env.local
+backend/.env
+firebase-service-account.json
+
+# Build outputs
+frontend/dist/
+

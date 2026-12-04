@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://pseudoverse.vercel.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/explore</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/compare</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/roadmaps</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/quizzes</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/docs</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/big-o-notation</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/bubble-sort</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/quick-sort</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/merge-sort</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/binary-search</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/stacks</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/queues</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/singly-linked-list</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/doubly-linked-list</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/hash-tables</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/binary-search-trees</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/shortest-paths-dijkstra</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://pseudoverse.vercel.app/visualize/dp-knapsack</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+</urlset>
+

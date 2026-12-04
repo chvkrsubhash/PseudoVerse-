@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --algolab-primary: #0F172A;
+    --algolab-accent: #4F46E5;
+    --algolab-bg: #FFFFFF;
+    --algolab-surface: #F8FAFC;
+    --algolab-border: #E2E8F0;
+    --algolab-success: #059669;
+    --algolab-warning: #D97706;
+    --algolab-error: #E11D48;
+  }
+
+  .dark {
+    --algolab-primary: #F1F5F9;
+    --algolab-accent: #6366F1;
+    --algolab-bg: #0B1120;
+    --algolab-surface: #111827;
+    --algolab-border: #1E293B;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--algolab-bg);
+    color: var(--algolab-primary);
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* Original clean dot-matrix white engineering canvas */
+.sutra-grid-bg {
+  background-color: #FFFFFF;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .sutra-grid-bg {
+  background-color: #0F172A;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
