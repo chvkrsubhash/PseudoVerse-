@@ -1,8 +1,9 @@
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { UserProvider } from './context/UserContext';
 import { HomePage } from './pages/HomePage';
+import { initGoogleAnalytics, trackPageView } from './utils/analytics';
 
 const ExplorePage = lazy(() =>
   import('./pages/ExplorePage').then((m) => ({ default: m.ExplorePage }))
@@ -83,11 +84,23 @@ const PageLoader: React.FC = () => (
   </div>
 );
 
+const RouteTracker: React.FC = () => {
+  const location = useLocation();
+  useEffect(() => {
+    initGoogleAnalytics();
+  }, []);
+  useEffect(() => {
+    trackPageView(`${location.pathname}${location.search}`);
+  }, [location.pathname, location.search]);
+  return null;
+};
+
 export function App() {
   return (
     <ThemeProvider>
       <UserProvider>
         <BrowserRouter>
+          <RouteTracker />
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
