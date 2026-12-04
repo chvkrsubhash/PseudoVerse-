@@ -19,9 +19,13 @@ export function initGoogleAnalytics(): void {
 
   initialized = true;
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer.push(args);
-  };
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtag() {
+      // gtag.js requires the native Arguments object in dataLayer, not a rest-param Array
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer.push(arguments);
+    };
+  }
 
   const isGtm = tagId.startsWith('GTM-');
   if (isGtm) {
@@ -33,12 +37,16 @@ export function initGoogleAnalytics(): void {
     window.gtag('config', tagId, { send_page_view: false });
   }
 
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = isGtm
+  const expectedSrc = isGtm
     ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagId)}`
     : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`;
-  document.head.appendChild(script);
+
+  if (!document.querySelector(`script[src="${expectedSrc}"]`)) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = expectedSrc;
+    document.head.appendChild(script);
+  }
 }
 
 export function trackPageView(path: string, title?: string): void {
