@@ -38,6 +38,7 @@ import { usePlayback } from '../hooks/usePlayback';
 import { useUser } from '../context/UserContext';
 import { useSeo } from '../hooks/useSeo';
 import { exportAlgorithmAsGif, exportAlgorithmAsVideo } from '../utils/exportMedia';
+import { exportAlgorithmAsPdf } from '../utils/exportPdf';
 
 export const WorkspacePage: React.FC = () => {
   const { algorithmId } = useParams<{ algorithmId: string }>();
@@ -218,6 +219,13 @@ export const WorkspacePage: React.FC = () => {
     a.download = `algolab-${algorithm.id}-step-${playback.currentStep + 1}.svg`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportPdf = () => {
+    exportAlgorithmAsPdf(algorithm.id, algorithm.name, execution.steps, {
+      description: algorithm.shortDescription,
+      complexity: algorithm.complexity,
+    });
   };
 
   const runMediaExport = async (kind: 'gif' | 'video') => {
@@ -536,6 +544,16 @@ export const WorkspacePage: React.FC = () => {
               >
                 <Download className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">SVG</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                title="Download all steps and explanations as PDF"
+              >
+                <FileText className="h-3.5 w-3.5 text-rose-600" />
+                <span className="hidden sm:inline">PDF</span>
               </button>
 
               <button

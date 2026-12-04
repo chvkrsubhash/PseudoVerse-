@@ -6,6 +6,7 @@ import { IMPLEMENTED_ALGORITHMS, getAlgorithmById } from '../engine';
 import type { SupportedLanguage } from '../engine/types';
 import { useUser } from '../context/UserContext';
 import { useSeo } from '../hooks/useSeo';
+import { exportAlgorithmAsPdf } from '../utils/exportPdf';
 
 export const AlgorithmDetailsPage: React.FC = () => {
   const { algorithmId } = useParams<{ algorithmId: string }>();
@@ -44,6 +45,14 @@ export const AlgorithmDetailsPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadPdf = () => {
+    const res = algorithm.execute(algorithm.defaultInput);
+    exportAlgorithmAsPdf(algorithm.id, algorithm.name, res.steps, {
+      description: algorithm.shortDescription,
+      complexity: algorithm.complexity,
+    });
+  };
+
   const handlePrintPdf = () => {
     window.print();
   };
@@ -80,11 +89,19 @@ export const AlgorithmDetailsPage: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5 text-rose-600" />
+              <span>Download PDF</span>
+            </button>
+            <button
+              type="button"
               onClick={handlePrintPdf}
               className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Print / PDF</span>
+              <span>Print</span>
             </button>
             <Link
               to={`/visualize/${algorithm.id}`}
