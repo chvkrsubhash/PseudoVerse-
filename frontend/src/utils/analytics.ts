@@ -5,7 +5,7 @@ declare global {
   }
 }
 
-const DEFAULT_TAG_ID = 'GTM-NJ6WQRMV';
+const DEFAULT_TAG_ID = 'G-E4L53XCQ9J';
 
 let initialized = false;
 
