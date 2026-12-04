@@ -5,11 +5,17 @@ declare global {
   }
 }
 
+const DEFAULT_TAG_ID = 'GTM-NJ6WQRMV';
+
 let initialized = false;
 
+function getTagId(): string {
+  return (import.meta.env.VITE_GA_MEASUREMENT_ID || DEFAULT_TAG_ID).trim();
+}
+
 export function initGoogleAnalytics(): void {
-  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
-  if (!measurementId || initialized || typeof window === 'undefined') return;
+  const tagId = getTagId();
+  if (!tagId || initialized || typeof window === 'undefined') return;
 
   initialized = true;
   window.dataLayer = window.dataLayer || [];
@@ -17,17 +23,23 @@ export function initGoogleAnalytics(): void {
     window.dataLayer.push(args);
   };
   window.gtag('js', new Date());
-  window.gtag('config', measurementId, { send_page_view: false });
+
+  const isGtm = tagId.startsWith('GTM-');
+  if (!isGtm) {
+    window.gtag('config', tagId, { send_page_view: false });
+  }
 
   const script = document.createElement('script');
   script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+  script.src = isGtm
+    ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagId)}`
+    : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`;
   document.head.appendChild(script);
 }
 
 export function trackPageView(path: string, title?: string): void {
-  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
-  if (!measurementId || typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  const tagId = getTagId();
+  if (!tagId || typeof window === 'undefined' || typeof window.gtag !== 'function') return;
   window.gtag('event', 'page_view', {
     page_path: path,
     page_title: title ?? document.title,
