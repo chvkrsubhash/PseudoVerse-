@@ -72,12 +72,12 @@ def add_security_headers(response):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "script-src 'self' https://www.googletagmanager.com; "
+        "script-src 'self' https://www.googletagmanager.com https://*.googletagmanager.com; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data: blob: https://www.google-analytics.com; "
+        "img-src 'self' data: blob: https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com; "
         "media-src 'self' blob:; "
-        "connect-src 'self' https://www.google-analytics.com https://analytics.google.com; "
+        "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com; "
         "frame-ancestors 'none';"
     )
     return response
