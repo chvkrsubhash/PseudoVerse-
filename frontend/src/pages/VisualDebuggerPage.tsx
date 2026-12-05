@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronLeft,
+  FileText,
   Lock,
   Maximize2,
   Minimize2,
@@ -30,6 +31,7 @@ import type {
 } from '../visualDebugger/types';
 import { useUser } from '../context/UserContext';
 import { useSeo } from '../hooks/useSeo';
+import { exportDebuggerSessionAsPdf } from '../utils/exportPdf';
 
 type BottomTab = 'console' | 'variables' | 'call-stack' | 'timeline' | 'errors' | 'complexity';
 
@@ -412,6 +414,26 @@ export const VisualDebuggerPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            {session && (
+              <button
+                type="button"
+                onClick={() =>
+                  exportDebuggerSessionAsPdf({
+                    language,
+                    entryPoint,
+                    code,
+                    inputs: params,
+                    session,
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                title="Download Visual Debugger trace & code as PDF"
+              >
+                <FileText className="h-3.5 w-3.5 text-rose-600" />
+                <span>PDF</span>
+              </button>
+            )}
+
             <select
               value={vizMode}
               onChange={(e) => setVizMode(e.target.value as VisualizationMode)}

@@ -1,8 +1,11 @@
-import type { ComplexityInfo, ExecutionStep } from '../engine/types';
+import type { AlgorithmDefinition, ComplexityInfo, ExecutionStep } from '../engine/types';
+import type { ComplexityReport } from '../complexityLab/types';
+import type { DebugSessionResult, InputParam } from '../visualDebugger/types';
 
 export interface PdfExportOptions {
   description?: string;
   complexity?: ComplexityInfo;
+  code?: Partial<AlgorithmDefinition['code']>;
 }
 
 const PAGE_W = 595;
@@ -212,6 +215,36 @@ export function buildAlgorithmPdfBlob(
 
   startNewPage(true);
 
+  // Source Code Section (Pseudocode, Python, JavaScript)
+  if (options.code) {
+    const codeEntries: Array<{ title: string; text: string }> = [];
+    if (options.code.pseudocode) codeEntries.push({ title: 'Pseudocode', text: options.code.pseudocode });
+    if (options.code.python) codeEntries.push({ title: 'Python', text: options.code.python });
+    if (options.code.javascript) codeEntries.push({ title: 'JavaScript', text: options.code.javascript });
+
+    if (codeEntries.length > 0) {
+      currentCmds.push(drawText('F2', 11, MARGIN_X, cursorY, 'Source Code Reference', [30, 41, 59]));
+      cursorY -= 16;
+
+      for (const entry of codeEntries) {
+        const rawLines = entry.text.split('\n').flatMap((ln) => wrapText(ln, 92));
+        const boxH = 20 + rawLines.length * 10.5 + 8;
+        if (cursorY - boxH < BOTTOM_Y) {
+          startNewPage(false);
+        }
+        const top = cursorY;
+        currentCmds.push(drawRect(MARGIN_X, top - boxH, CONTENT_W, boxH, [248, 250, 252], [203, 213, 225], 0.75));
+        currentCmds.push(drawText('F2', 8.5, MARGIN_X + 8, top - 13, entry.title, [79, 70, 229]));
+        let cy = top - 25;
+        for (const cl of rawLines) {
+          currentCmds.push(drawText('F3', 8, MARGIN_X + 10, cy, cl, [15, 23, 42]));
+          cy -= 10.5;
+        }
+        cursorY = top - boxH - 8;
+      }
+    }
+  }
+
   if (steps.length === 0) {
     currentCmds.push(drawText('F1', 11, MARGIN_X, cursorY - 20, 'No execution steps available.', [71, 85, 105]));
   }
@@ -301,7 +334,10 @@ export function buildAlgorithmPdfBlob(
   }
 
   pages.push(currentCmds);
+  return assemblePdfBlob(pages);
+}
 
+function assemblePdfBlob(pages: string[][]): Blob {
   // Add page footers now that total page count is known
   const totalPages = pages.length;
   const pageStreams = pages.map((cmds, idx) => {
@@ -314,8 +350,6 @@ export function buildAlgorithmPdfBlob(
   });
 
   // Assemble PDF 1.4 objects
-  // 1: Catalog, 2: Pages, 3: F1 Helvetica, 4: F2 Helvetica-Bold, 5: F3 Courier
-  // Then per page: content stream obj, page obj
   const objects: string[] = [];
   objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
@@ -372,6 +406,15 @@ export function buildAlgorithmPdfBlob(
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
+function downloadPdfBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function exportAlgorithmAsPdf(
   algorithmId: string,
   algorithmName: string,
@@ -379,10 +422,155 @@ export function exportAlgorithmAsPdf(
   options: PdfExportOptions = {}
 ): void {
   const blob = buildAlgorithmPdfBlob(algorithmName, steps, options);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `pseudoverse-${algorithmId}-steps.pdf`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadPdfBlob(blob, `pseudoverse-${algorithmId}-steps.pdf`);
+}
+
+export function exportComplexityReportAsPdf(report: ComplexityReport, code: string): void {
+  const pages: string[][] = [];
+  let cmds: string[] = [];
+  let y = TOP_Y;
+
+  const newPage = (first: boolean) => {
+    if (!first) pages.push(cmds);
+    cmds = [];
+    y = TOP_Y;
+    if (first) {
+      cmds.push(drawRect(MARGIN_X, y - 44, CONTENT_W, 44, [23, 43, 77]));
+      cmds.push(drawText('F2', 14, MARGIN_X + 12, y - 20, `PseudoVerse Complexity Report - ${report.algorithmName}`, [255, 255, 255]));
+      cmds.push(drawText('F1', 9, MARGIN_X + 12, y - 35, `Language: ${report.language.toUpperCase()} | Generated: ${new Date(report.createdAt).toLocaleString()}`, [199, 210, 254]));
+      y -= 58;
+    } else {
+      cmds.push(drawText('F2', 9, MARGIN_X, y, `PseudoVerse Complexity Report - ${report.algorithmName}`, [37, 99, 235]));
+      y -= 18;
+    }
+  };
+
+  newPage(true);
+
+  const summaryLines = [
+    `Estimated Time Complexity: ${report.estimatedTimeComplexity}   |   Estimated Space: ${report.estimatedSpaceComplexity}`,
+    `Best Case: ${report.bestCase}   |   Average Case: ${report.averageCase}   |   Worst Case: ${report.worstCase}`,
+    `Median Time: ${report.medianTimeMs} ms   |   Min: ${report.minTimeMs} ms   |   Max: ${report.maxTimeMs} ms   |   Confidence: ${report.confidence}`,
+    `Environment: ${report.benchmarkEnvironment}`,
+  ];
+  cmds.push(drawRect(MARGIN_X, y - 58, CONTENT_W, 58, [241, 245, 249], [203, 213, 225]));
+  let sy = y - 14;
+  for (const sl of summaryLines) {
+    cmds.push(drawText('F3', 8.5, MARGIN_X + 8, sy, sl, [15, 23, 42]));
+    sy -= 12;
+  }
+  y -= 72;
+
+  // Source code
+  const codeLines = code.split('\n').flatMap((ln) => wrapText(ln, 92));
+  const codeBoxH = 20 + codeLines.length * 10.5 + 8;
+  if (y - codeBoxH < BOTTOM_Y) newPage(false);
+  cmds.push(drawRect(MARGIN_X, y - codeBoxH, CONTENT_W, codeBoxH, [248, 250, 252], [203, 213, 225]));
+  cmds.push(drawText('F2', 9, MARGIN_X + 8, y - 13, `Source Code (${report.language.toUpperCase()})`, [37, 99, 235]));
+  let cy = y - 25;
+  for (const cl of codeLines) {
+    cmds.push(drawText('F3', 8, MARGIN_X + 10, cy, cl, [15, 23, 42]));
+    cy -= 10.5;
+  }
+  y -= codeBoxH + 14;
+
+  // Benchmark Table
+  const points = report.empiricalAnalysis?.points ?? [];
+  if (points.length > 0) {
+    if (y - 40 < BOTTOM_Y) newPage(false);
+    cmds.push(drawText('F2', 10.5, MARGIN_X, y, 'Benchmark Results', [15, 23, 42]));
+    y -= 16;
+    cmds.push(drawRect(MARGIN_X, y - 16, CONTENT_W, 16, [226, 232, 240]));
+    cmds.push(drawText('F2', 8.5, MARGIN_X + 8, y - 11, 'Size (n)        Median (ms)     Min / Max (ms)         Avg Ops        Peak Mem', [15, 23, 42]));
+    y -= 18;
+
+    for (const pt of points) {
+      if (y - 14 < BOTTOM_Y) newPage(false);
+      const row = `${String(pt.n).padEnd(16)}${String(pt.medianTimeMs).padEnd(16)}${`${pt.minTimeMs}/${pt.maxTimeMs}`.padEnd(23)}${String(pt.avgOps ?? '-').padEnd(15)}${pt.peakPythonBytes !== null ? `${(pt.peakPythonBytes / 1024).toFixed(1)} KB` : '-'}`;
+      cmds.push(drawText('F3', 8, MARGIN_X + 8, y - 10, row, [30, 41, 59]));
+      y -= 14;
+    }
+    y -= 10;
+  }
+
+  pages.push(cmds);
+  downloadPdfBlob(assemblePdfBlob(pages), `pseudoverse-complexity-${report.id}.pdf`);
+}
+
+export function exportDebuggerSessionAsPdf(params: {
+  language: string;
+  entryPoint: string;
+  code: string;
+  inputs: InputParam[];
+  session: DebugSessionResult;
+}): void {
+  const { language, entryPoint, code, inputs, session } = params;
+  const pages: string[][] = [];
+  let cmds: string[] = [];
+  let y = TOP_Y;
+
+  const newPage = (first: boolean) => {
+    if (!first) pages.push(cmds);
+    cmds = [];
+    y = TOP_Y;
+    if (first) {
+      cmds.push(drawRect(MARGIN_X, y - 44, CONTENT_W, 44, [23, 43, 77]));
+      cmds.push(drawText('F2', 14, MARGIN_X + 12, y - 20, `PseudoVerse Visual Debugger Trace - ${entryPoint}()`, [255, 255, 255]));
+      cmds.push(drawText('F1', 9, MARGIN_X + 12, y - 35, `Language: ${language.toUpperCase()} | Steps: ${session.snapshots.length} | Time: ${session.execTimeMs} ms`, [199, 210, 254]));
+      y -= 58;
+    } else {
+      cmds.push(drawText('F2', 9, MARGIN_X, y, `PseudoVerse Visual Debugger - ${entryPoint}()`, [37, 99, 235]));
+      y -= 18;
+    }
+  };
+
+  newPage(true);
+
+  const inputSummary = inputs.map((p) => `${p.name} (${p.type}) = ${p.value}`).join('  |  ');
+  const metaLines = [
+    ...wrapText(`Inputs: ${inputSummary || 'None'}`, 92),
+    `Final Return: ${session.finalReturn}   |   Ops: ${session.totalOps}   |   Calls: ${session.functionCalls}   |   Max Depth: ${session.maxRecursionDepth}`,
+  ];
+  const metaH = 12 + metaLines.length * 12;
+  cmds.push(drawRect(MARGIN_X, y - metaH, CONTENT_W, metaH, [241, 245, 249], [203, 213, 225]));
+  let my = y - 14;
+  for (const ml of metaLines) {
+    cmds.push(drawText('F3', 8.5, MARGIN_X + 8, my, ml, [15, 23, 42]));
+    my -= 12;
+  }
+  y -= metaH + 12;
+
+  // Source Code
+  const codeLines = code.split('\n').flatMap((ln, idx) => wrapText(`${idx + 1}: ${ln}`, 92));
+  const codeBoxH = 20 + codeLines.length * 10.5 + 8;
+  if (y - codeBoxH < BOTTOM_Y) newPage(false);
+  cmds.push(drawRect(MARGIN_X, y - codeBoxH, CONTENT_W, codeBoxH, [248, 250, 252], [203, 213, 225]));
+  cmds.push(drawText('F2', 9, MARGIN_X + 8, y - 13, `Source Code (${language.toUpperCase()})`, [37, 99, 235]));
+  let cy = y - 25;
+  for (const cl of codeLines) {
+    cmds.push(drawText('F3', 8, MARGIN_X + 10, cy, cl, [15, 23, 42]));
+    cy -= 10.5;
+  }
+  y -= codeBoxH + 14;
+
+  // Execution Trace Steps (cap at 120 steps for compact PDF)
+  if (y - 30 < BOTTOM_Y) newPage(false);
+  cmds.push(drawText('F2', 10.5, MARGIN_X, y, `Execution Trace (${Math.min(120, session.snapshots.length)} of ${session.snapshots.length} steps)`, [15, 23, 42]));
+  y -= 16;
+
+  for (const snap of session.snapshots.slice(0, 120)) {
+    const localsStr = Object.entries(snap.locals)
+      .map(([k, v]) => `${k}=${v.kind === 'primitive' ? String(v.value) : (snap.objects[v.refId ?? '']?.repr ?? v.typeName)}`)
+      .join(', ');
+    const lineTxt = `#${snap.stepIndex + 1} [${snap.event}] L${snap.line} ${snap.funcName}(): ${localsStr}`;
+    const wrapped = wrapText(lineTxt, 94);
+    if (y - wrapped.length * 11 < BOTTOM_Y) newPage(false);
+    for (const wl of wrapped) {
+      cmds.push(drawText('F3', 8, MARGIN_X + 4, y - 8, wl, [30, 41, 59]));
+      y -= 11;
+    }
+  }
+
+  pages.push(cmds);
+  downloadPdfBlob(assemblePdfBlob(pages), `pseudoverse-debugger-${entryPoint.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`);
 }

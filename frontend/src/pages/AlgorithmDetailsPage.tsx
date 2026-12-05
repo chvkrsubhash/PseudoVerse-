@@ -51,6 +51,7 @@ export const AlgorithmDetailsPage: React.FC = () => {
     exportAlgorithmAsPdf(algorithm.id, algorithm.name, res.steps, {
       description: algorithm.shortDescription,
       complexity: algorithm.complexity,
+      code: algorithm.code,
     });
   };
 

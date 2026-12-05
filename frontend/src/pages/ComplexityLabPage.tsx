@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { FileText, Lock } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { exportComplexityReportAsPdf } from '../utils/exportPdf';
 import { MonacoCodePanel } from '../components/complexityLab/MonacoCodePanel';
 import { InputAndBenchmarkPanel } from '../components/complexityLab/InputAndBenchmarkPanel';
 import {
@@ -334,13 +335,25 @@ export const ComplexityLabPage: React.FC = () => {
               fitting
             </p>
           </div>
-          {isRunning && (
-            <span className="rounded-full bg-amber-100 px-3 py-1 font-mono text-xs font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-              {livePoints.length > 0
-                ? `Benchmarking (${livePoints.length}/${benchmarkConfig.sizes.length} sizes)...`
-                : 'Initializing Python WASM & analyzing AST...'}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {isRunning && (
+              <span className="rounded-full bg-amber-100 px-3 py-1 font-mono text-xs font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                {livePoints.length > 0
+                  ? `Benchmarking (${livePoints.length}/${benchmarkConfig.sizes.length} sizes)...`
+                  : 'Initializing Python WASM & analyzing AST...'}
+              </span>
+            )}
+            {report && (
+              <button
+                type="button"
+                onClick={() => exportComplexityReportAsPdf(report, code)}
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <FileText className="h-3.5 w-3.5 text-rose-600" />
+                <span>Download PDF</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Instant Complexity Summary Banner */}
@@ -407,6 +420,7 @@ export const ComplexityLabPage: React.FC = () => {
         <AnalysisAndReportTabs
           activeTab={activeTab}
           onChangeTab={setActiveTab}
+          code={code}
           customResult={customResult}
           staticAnalysis={staticAnalysis}
           empiricalAnalysis={empiricalAnalysis}

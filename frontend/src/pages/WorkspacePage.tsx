@@ -261,6 +261,7 @@ export const WorkspacePage: React.FC = () => {
     exportAlgorithmAsPdf(algorithm.id, algorithm.name, execution.steps, {
       description: algorithm.shortDescription,
       complexity: algorithm.complexity,
+      code: algorithm.code,
     });
   };
 

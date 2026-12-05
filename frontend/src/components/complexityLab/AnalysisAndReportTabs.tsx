@@ -14,8 +14,8 @@ import {
   exportReportAsCsv,
   exportReportAsHtml,
   exportReportAsJson,
-  printReportAsPdf,
 } from '../../complexityLab/reportExporter';
+import { exportComplexityReportAsPdf } from '../../utils/exportPdf';
 import { PerformanceGraphsPanel } from './PerformanceGraphsPanel';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -31,6 +31,7 @@ export type LabBottomTab =
 interface AnalysisAndReportTabsProps {
   activeTab: LabBottomTab;
   onChangeTab: (tab: LabBottomTab) => void;
+  code: string;
   customResult: CustomRunResult | null;
   staticAnalysis: StaticAnalysisResult | null;
   empiricalAnalysis: EmpiricalAnalysisResult | null;
@@ -53,6 +54,7 @@ interface AnalysisAndReportTabsProps {
 export const AnalysisAndReportTabs: React.FC<AnalysisAndReportTabsProps> = ({
   activeTab,
   onChangeTab,
+  code,
   customResult,
   staticAnalysis,
   empiricalAnalysis,
@@ -416,11 +418,11 @@ export const AnalysisAndReportTabs: React.FC<AnalysisAndReportTabsProps> = ({
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => printReportAsPdf()}
+                      onClick={() => exportComplexityReportAsPdf(report, code)}
                       className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
                     >
                       <Printer className="h-3.5 w-3.5 text-rose-600" />
-                      <span>PDF / Print</span>
+                      <span>Download PDF</span>
                     </button>
                     <button
                       type="button"
