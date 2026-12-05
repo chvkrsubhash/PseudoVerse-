@@ -537,71 +537,103 @@ export const DynamicVisualizerCanvas: React.FC<DynamicVisualizerCanvasProps> = (
   }
 
   // 9. ARRAY / STRING / TWO POINTERS / SLIDING WINDOW / STACK / QUEUE
-  const primaryList = Object.entries(locals).find(
+  const allListVars = Object.entries(locals).filter(
     ([, v]) => v.kind === 'ref' && v.refId && objects[v.refId]?.kind === 'list'
   );
-  const listObj = primaryList && primaryList[1].refId ? objects[primaryList[1].refId] : null;
-  const items = listObj?.items ?? [];
+  const allStringVars = Object.entries(locals).filter(
+    ([, v]) => v.kind === 'primitive' && typeof v.value === 'string'
+  );
 
-  // Any likely index integer locals within array bounds act as dynamic pointer badges
-  const pointersByIdx = new Map<number, string[]>();
-  const indexValues: number[] = [];
-  for (const [varName, val] of Object.entries(locals)) {
-    if (isLikelyIndexVar(varName, val, items.length)) {
-      const idxNum = val.value as number;
-      const list = pointersByIdx.get(idxNum) ?? [];
-      list.push(varName);
-      pointersByIdx.set(idxNum, list);
-      indexValues.push(idxNum);
-    }
-  }
-
-  const winMin = indexValues.length >= 2 ? Math.min(...indexValues) : -1;
-  const winMax = indexValues.length >= 2 ? Math.max(...indexValues) : -1;
-
-  if (items.length > 0) {
+  if (allListVars.length > 0 || allStringVars.length > 0) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-slate-500 uppercase">
-            {effectiveMode} · {primaryList?.[0]}[{items.length}]
-          </span>
-        </div>
+        {snapshot.event === 'return' && snapshot.returnValue !== undefined && (
+          <div className="rounded border border-emerald-300 bg-emerald-50 px-3 py-1.5 font-mono text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            Return → {snapshot.returnValue}
+          </div>
+        )}
 
-        <div className="flex flex-wrap items-end gap-2 rounded border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/30">
-          {items.map((it, idx) => {
-            const ptrs = pointersByIdx.get(idx) ?? [];
-            const inWindow =
-              effectiveMode === 'sliding-window' && winMin >= 0 && idx >= winMin && idx <= winMax;
-
-            return (
-              <div key={idx} className="flex flex-col items-center">
-                <div className="mb-1 flex min-h-[18px] flex-wrap justify-center gap-1">
-                  {ptrs.map((p) => (
-                    <span
-                      key={p}
-                      className="rounded bg-[#2563EB] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
-                    >
-                      {p}
-                    </span>
-                  ))}
-                </div>
-                <div
-                  className={`flex h-11 min-w-[44px] items-center justify-center rounded border px-2 font-mono text-sm font-bold transition-all ${
-                    ptrs.length > 0
-                      ? 'border-[#2563EB] bg-blue-50 text-[#2563EB] dark:bg-sky-950/60 dark:text-sky-300'
-                      : inWindow
-                        ? 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200'
-                        : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                  }`}
-                >
-                  {formatVal(it, objects)}
-                </div>
-                <span className="mt-1 font-mono text-[10px] text-slate-400">{idx}</span>
+        {allStringVars.map(([strName, strVal]) => {
+          const text = String(strVal.value ?? '');
+          return (
+            <div
+              key={`str-${strName}`}
+              className="rounded border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/30"
+            >
+              <div className="mb-1.5 font-mono text-xs font-bold text-slate-500 uppercase">
+                string · {strName} (len={text.length})
               </div>
-            );
-          })}
-        </div>
+              <div className="font-mono text-sm font-semibold text-[#172B4D] dark:text-white">
+                &quot;{text}&quot;
+              </div>
+            </div>
+          );
+        })}
+
+        {allListVars.map(([listName, listRef]) => {
+          const listObj = listRef.refId ? objects[listRef.refId] : null;
+          const items = listObj?.items ?? [];
+
+          const pointersByIdx = new Map<number, string[]>();
+          const indexValues: number[] = [];
+          for (const [varName, val] of Object.entries(locals)) {
+            if (isLikelyIndexVar(varName, val, items.length)) {
+              const idxNum = val.value as number;
+              const list = pointersByIdx.get(idxNum) ?? [];
+              list.push(varName);
+              pointersByIdx.set(idxNum, list);
+              indexValues.push(idxNum);
+            }
+          }
+
+          const winMin = indexValues.length >= 2 ? Math.min(...indexValues) : -1;
+          const winMax = indexValues.length >= 2 ? Math.max(...indexValues) : -1;
+
+          return (
+            <div key={`list-${listName}`} className="space-y-1.5">
+              <div className="font-mono text-xs font-bold text-slate-500 uppercase">
+                {effectiveMode} · {listName}[{items.length}]
+              </div>
+              <div className="flex flex-wrap items-end gap-2 rounded border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+                {items.map((it, idx) => {
+                  const ptrs = pointersByIdx.get(idx) ?? [];
+                  const inWindow =
+                    effectiveMode === 'sliding-window' &&
+                    winMin >= 0 &&
+                    idx >= winMin &&
+                    idx <= winMax;
+
+                  return (
+                    <div key={idx} className="flex flex-col items-center">
+                      <div className="mb-1 flex min-h-[18px] flex-wrap justify-center gap-1">
+                        {ptrs.map((p) => (
+                          <span
+                            key={p}
+                            className="rounded bg-[#2563EB] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
+                          >
+                            {p}
+                          </span>
+                        ))}
+                      </div>
+                      <div
+                        className={`flex h-11 min-w-[44px] items-center justify-center rounded border px-2 font-mono text-sm font-bold transition-all ${
+                          ptrs.length > 0
+                            ? 'border-[#2563EB] bg-blue-50 text-[#2563EB] dark:bg-sky-950/60 dark:text-sky-300'
+                            : inWindow
+                              ? 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200'
+                              : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                        }`}
+                      >
+                        {formatVal(it, objects)}
+                      </div>
+                      <span className="mt-1 font-mono text-[10px] text-slate-400">{idx}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
     );
   }
