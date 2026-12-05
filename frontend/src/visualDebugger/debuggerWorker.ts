@@ -348,11 +348,11 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
     sys.stdout = buf_out
     sys.stdin = io.StringIO(stdin_text or "")
 
-    def build_stack(frame, objects_map):
+    def build_stack(frame, objects_map, include_module=False):
         frames = []
         f = frame
         while f is not None and len(frames) < 20:
-            if f.f_code.co_filename == "<user_code>" and f.f_code.co_name != "<module>":
+            if f.f_code.co_filename == "<user_code>" and (include_module or f.f_code.co_name != "<module>"):
                 args_ser = {}
                 for k, v in list(f.f_locals.items())[:8]:
                     if k != "self" and not k.startswith("__"):
@@ -366,8 +366,12 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
         frames.reverse()
         return frames
 
+    trace_module = [False]
+
     def tracer(frame, event, arg):
         if frame.f_code.co_filename != "<user_code>":
+            return tracer
+        if not trace_module[0] and frame.f_code.co_name == "<module>":
             return tracer
         if len(snapshots) >= max_steps:
             truncated[0] = True
@@ -384,7 +388,7 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
                     continue
                 locals_ser[k] = serialize_val(v, objects_map)
 
-            stack = build_stack(frame, objects_map)
+            stack = build_stack(frame, objects_map, trace_module[0])
             if len(stack) > max_depth[0]:
                 max_depth[0] = len(stack)
 
@@ -429,19 +433,55 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
     t0 = time.perf_counter()
     final_ret = None
     try:
-        exec(compiled, ns)
-        target_fn = None
-        if entry_point and "." in entry_point:
-            cls_name, meth_name = entry_point.split(".", 1)
-            if cls_name in ns and isinstance(ns[cls_name], type):
-                inst = ns[cls_name]()
-                target_fn = getattr(inst, meth_name, None)
-        elif entry_point and entry_point in ns:
-            target_fn = ns[entry_point]
+        # Check AST for user-defined functions/classes first
+        import inspect
+        parsed_ast = ast.parse(source_code)
+        user_funcs = [n.name for n in parsed_ast.body if isinstance(n, ast.FunctionDef)]
+        user_classes = [
+            (n.name, [m.name for m in n.body if isinstance(m, ast.FunctionDef) and m.name != "__init__"])
+            for n in parsed_ast.body if isinstance(n, ast.ClassDef)
+        ]
 
-        sys.settrace(tracer)
-        if callable(target_fn):
-            final_ret = target_fn(*call_args)
+        has_callable_entry = bool(user_funcs or any(ms for _, ms in user_classes))
+        if entry_point == "<module>" or not has_callable_entry:
+            # Top-level script mode: inject input params as globals and trace <module> directly
+            for p, val in zip(params, call_args):
+                ns[p["name"]] = val
+            trace_module[0] = True
+            sys.settrace(tracer)
+            exec(compiled, ns)
+        else:
+            exec(compiled, ns)
+            target_fn = None
+            if entry_point and "." in entry_point:
+                cls_name, meth_name = entry_point.split(".", 1)
+                if cls_name in ns and isinstance(ns[cls_name], type):
+                    inst = ns[cls_name]()
+                    target_fn = getattr(inst, meth_name, None)
+            elif entry_point and entry_point in ns and callable(ns[entry_point]):
+                target_fn = ns[entry_point]
+
+            # Auto-fallback if user renamed function without changing dropdown
+            if target_fn is None and user_funcs:
+                target_fn = ns.get(user_funcs[0])
+            if target_fn is None:
+                for cls_name, meths in user_classes:
+                    if meths and cls_name in ns and isinstance(ns[cls_name], type):
+                        inst = ns[cls_name]()
+                        target_fn = getattr(inst, meths[0], None)
+                        if target_fn is not None:
+                            break
+
+            if callable(target_fn):
+                sig = inspect.signature(target_fn)
+                pos_params = [
+                    sp for sp in sig.parameters.values()
+                    if sp.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+                ]
+                has_varargs = any(sp.kind == inspect.Parameter.VAR_POSITIONAL for sp in sig.parameters.values())
+                args_to_pass = call_args if has_varargs else call_args[:len(pos_params)]
+                sys.settrace(tracer)
+                final_ret = target_fn(*args_to_pass)
     except Exception as e:
         if recorded_error[0] is None:
             tb = traceback.extract_tb(e.__traceback__)

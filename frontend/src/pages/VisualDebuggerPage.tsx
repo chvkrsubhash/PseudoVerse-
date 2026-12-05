@@ -91,6 +91,19 @@ export const VisualDebuggerPage: React.FC = () => {
     const handle = window.setTimeout(() => {
       parseAstInDebuggerWorker(code)
         .then((res) => {
+          if (res.valid) {
+            const entries: string[] = [...res.functions];
+            for (const cls of res.classes) {
+              for (const m of cls.methods) {
+                if (m !== '__init__') entries.push(`${cls.name}.${m}`);
+              }
+            }
+            if (entries.length > 0 && !entries.includes(entryPoint)) {
+              setEntryPoint(entries[0]);
+            } else if (entries.length === 0 && entryPoint !== '<module>') {
+              setEntryPoint('<module>');
+            }
+          }
           setAstPreview((prev) => {
             if (!res.valid && prev?.valid) {
               return { ...prev, valid: false, error: res.error };
@@ -101,7 +114,7 @@ export const VisualDebuggerPage: React.FC = () => {
         .catch(() => {});
     }, 550);
     return () => window.clearTimeout(handle);
-  }, [code, user]);
+  }, [code, user, entryPoint]);
 
   // Playback timer with breakpoint support
   useEffect(() => {

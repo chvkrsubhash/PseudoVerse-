@@ -48,6 +48,7 @@ export const InputConfigPanel: React.FC<InputConfigPanelProps> = ({
       }
     }
   }
+  availableEntries.push('<module>');
   if (entryPoint && !availableEntries.includes(entryPoint)) {
     availableEntries.unshift(entryPoint);
   }
