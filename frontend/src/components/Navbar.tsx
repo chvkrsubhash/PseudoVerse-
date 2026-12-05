@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  Activity,
   BookOpen,
+  Bug,
   Code2,
   GitCompare,
   Globe,
@@ -10,6 +12,7 @@ import {
   LayoutDashboard,
   Menu,
   Moon,
+  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -28,6 +31,9 @@ export const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => 
     { to: '/explore', label: t.navAlgorithms, icon: BookOpen },
     { to: '/visualize/bubble-sort', label: t.navWorkspace, icon: Code2 },
     { to: '/compare', label: t.navCompare, icon: GitCompare },
+    { to: '/complexity-lab', label: 'Complexity Lab', icon: Activity },
+    { to: '/debugger', label: 'Visual Debugger', icon: Bug },
+    { to: '/new-features', label: 'New Features', icon: Sparkles },
     { to: '/roadmaps', label: t.navRoadmaps, icon: GraduationCap },
     { to: '/quizzes', label: t.navQuizzes, icon: HelpCircle },
   ];

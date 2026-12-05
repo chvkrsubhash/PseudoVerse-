@@ -20,6 +20,34 @@ interface Roadmap {
 
 const ROADMAPS: Roadmap[] = [
   {
+    id: 'recursive-backtracking',
+    title: 'Recursive Backtracking (In Order)',
+    description: '4 algorithms. Each one builds on the last.',
+    prerequisites: 'Recursion and call-stack fundamentals',
+    modules: [
+      {
+        title: '01 · N-Queens',
+        algorithmId: 'n-queens',
+        note: 'Place queens row by row and back up when one is attacked. O(N!) time · O(N) space',
+      },
+      {
+        title: '02 · Sudoku Solver',
+        algorithmId: 'sudoku-solver',
+        note: 'Try a digit, move on, and undo it when the grid gets stuck. O(9^B) time · O(1) space',
+      },
+      {
+        title: '03 · Rat in a Maze',
+        algorithmId: 'maze-solver',
+        note: 'Try every turn and back out of dead ends. O(R × C) time · O(R × C) space',
+      },
+      {
+        title: '04 · Tower of Hanoi',
+        algorithmId: 'tower-of-hanoi',
+        note: 'Move the tower one disk at a time, never big on small. O(2^n) time · O(n) space',
+      },
+    ],
+  },
+  {
     id: 'dsa-beginners',
     title: 'DSA for Beginners',
     description: 'Build strong foundations in sorting and searching before moving to non-linear structures.',

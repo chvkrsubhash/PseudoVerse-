@@ -761,7 +761,7 @@ export const patternMatchingTopic: AlgorithmDefinition = {
       labels,
       foundIndex: -1,
       codeLines: L(4),
-      variables: { matchIndex: -1 },
+      variables: { matchIndex: -1, pattern: pat },
       explanation: `Pattern "${pat}" not found in text.`,
     });
     return builder.build(codes, -1);
@@ -825,6 +825,11 @@ export const kmpSearchTopic: AlgorithmDefinition = {
 
     let i = 0;
     let j = 0;
+    const matches: number[] = [];
+
+    const allMatchedIndices = () =>
+      matches.flatMap((m) => Array.from({ length: pat.length }, (_, k) => m + k));
+
     while (i < text.length && builder.canContinue()) {
       builder.addStep({
         operation: 'compare',
@@ -833,9 +838,18 @@ export const kmpSearchTopic: AlgorithmDefinition = {
         labels,
         secondaryArray: lps,
         comparedIndices: [i],
+        sortedIndices: allMatchedIndices(),
         pointers: { [i]: [`i (j=${j})`] },
         codeLines: L(4),
-        variables: { i, j, textChar: text[i], patChar: pat[j] },
+        variables: {
+          i,
+          j,
+          textChar: text[i],
+          patChar: pat[j],
+          pattern: pat,
+          matchIndices: matches.join(','),
+          matchCount: matches.length,
+        },
         explanation: `Comparing text[${i}] ('${text[i]}') with pat[${j}] ('${pat[j]}').`,
         incrementCompare: true,
       });
@@ -845,19 +859,27 @@ export const kmpSearchTopic: AlgorithmDefinition = {
         j++;
         if (j === pat.length) {
           const matchIdx = i - j;
+          matches.push(matchIdx);
           builder.addStep({
-            operation: 'complete',
+            operation: 'visit',
             visualMode: 'cells',
             array: codes,
             labels,
             secondaryArray: lps,
             foundIndex: matchIdx,
-            sortedIndices: Array.from({ length: pat.length }, (_, k) => matchIdx + k),
+            sortedIndices: allMatchedIndices(),
             codeLines: L(5),
-            variables: { matchIndex: matchIdx },
-            explanation: `KMP Match! Pattern "${pat}" found at index ${matchIdx}.`,
+            variables: {
+              matchIndex: matchIdx,
+              matchIndices: matches.join(','),
+              matchCount: matches.length,
+              pattern: pat,
+              i: Math.min(text.length - 1, i - 1),
+              j: j - 1,
+            },
+            explanation: `Match #${matches.length} found at index ${matchIdx}! Shifting via LPS[${j - 1}] = ${lps[j - 1]} to check for more.`,
           });
-          return builder.build(codes, matchIdx);
+          j = lps[j - 1];
         }
       } else if (j !== 0) {
         j = lps[j - 1];
@@ -872,12 +894,21 @@ export const kmpSearchTopic: AlgorithmDefinition = {
       array: codes,
       labels,
       secondaryArray: lps,
-      foundIndex: -1,
-      codeLines: L(6),
-      variables: { matchIndex: -1 },
-      explanation: `Pattern "${pat}" not found.`,
+      foundIndex: matches.length > 0 ? matches[0] : -1,
+      sortedIndices: allMatchedIndices(),
+      codeLines: L(5),
+      variables: {
+        matchIndex: matches.length > 0 ? matches[0] : -1,
+        matchIndices: matches.join(','),
+        matchCount: matches.length,
+        pattern: pat,
+      },
+      explanation:
+        matches.length > 0
+          ? `KMP Complete! Found ${matches.length} match${matches.length === 1 ? '' : 'es'} for "${pat}" at index [${matches.join(', ')}].`
+          : `Pattern "${pat}" not found.`,
     });
-    return builder.build(codes, -1);
+    return builder.build(codes, matches.length > 0 ? matches[0] : -1);
   },
 };
 

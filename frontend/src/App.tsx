@@ -17,6 +17,15 @@ const AlgorithmDetailsPage = lazy(() =>
 const ComparePage = lazy(() =>
   import('./pages/ComparePage').then((m) => ({ default: m.ComparePage }))
 );
+const ComplexityLabPage = lazy(() =>
+  import('./pages/ComplexityLabPage').then((m) => ({ default: m.ComplexityLabPage }))
+);
+const VisualDebuggerPage = lazy(() =>
+  import('./pages/VisualDebuggerPage').then((m) => ({ default: m.VisualDebuggerPage }))
+);
+const NewFeaturesPage = lazy(() =>
+  import('./pages/NewFeaturesPage').then((m) => ({ default: m.NewFeaturesPage }))
+);
 const RoadmapsPage = lazy(() =>
   import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage }))
 );
@@ -111,6 +120,9 @@ export function App() {
               <Route path="/learn/:algorithmId" element={<AlgorithmDetailsPage />} />
               <Route path="/learn/:category/:algorithmId" element={<AlgorithmDetailsPage />} />
               <Route path="/compare" element={<ComparePage />} />
+              <Route path="/complexity-lab" element={<ComplexityLabPage />} />
+              <Route path="/debugger" element={<VisualDebuggerPage />} />
+              <Route path="/new-features" element={<NewFeaturesPage />} />
               <Route path="/roadmaps" element={<RoadmapsPage />} />
               <Route path="/quizzes" element={<QuizzesPage />} />
               <Route path="/teacher" element={<TeacherModePage />} />

@@ -7,6 +7,8 @@ import {
   RotateCcw,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { PlaybackSpeed } from '../../hooks/usePlayback';
 import { useUser } from '../../context/UserContext';
@@ -24,6 +26,8 @@ interface PlaybackControlsProps {
   onJumpToEnd: () => void;
   onSeek: (step: number) => void;
   onSpeedChange: (speed: PlaybackSpeed) => void;
+  soundEnabled?: boolean;
+  onToggleSound?: () => void;
   large?: boolean;
 }
 
@@ -42,6 +46,8 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   onJumpToEnd,
   onSeek,
   onSpeedChange,
+  soundEnabled = true,
+  onToggleSound,
   large = false,
 }) => {
   const { t } = useUser();
@@ -163,6 +169,23 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
               ))}
             </select>
           </div>
+
+          {onToggleSound && (
+            <button
+              type="button"
+              onClick={onToggleSound}
+              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition-colors ${
+                soundEnabled
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
+                  : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+              }`}
+              title={soundEnabled ? 'Mute step sound' : 'Unmute step sound'}
+              aria-label={soundEnabled ? 'Mute step sound' : 'Unmute step sound'}
+            >
+              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Muted'}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -21,11 +21,24 @@ import {
   RotateCcw,
   Search,
   Share2,
+  GitCompare,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { ArrayVisualizer } from '../components/visualizer/ArrayVisualizer';
+import { AlgorithmSpecBanner } from '../components/visualizer/AlgorithmSpecBanner';
+import { NQueensVisualizer } from '../components/visualizer/backtracking/NQueensVisualizer';
+import { SudokuVisualizer } from '../components/visualizer/backtracking/SudokuVisualizer';
+import { RatInMazeVisualizer } from '../components/visualizer/backtracking/RatInMazeVisualizer';
+import { TowerOfHanoiVisualizer } from '../components/visualizer/backtracking/TowerOfHanoiVisualizer';
 import { PlaybackControls } from '../components/visualizer/PlaybackControls';
 import { CodeInspector } from '../components/visualizer/CodeInspector';
+import { LinearVsBinaryLab } from '../components/compare/LinearVsBinaryLab';
+import { PadmavyuhamMazeLab } from '../components/compare/PadmavyuhamMazeLab';
+import { TwoSumCompareLab } from '../components/compare/TwoSumCompareLab';
+import { ContainsDuplicateLab } from '../components/compare/ContainsDuplicateLab';
+import { RecursionVsMemoLab } from '../components/compare/RecursionVsMemoLab';
+import { TreeTraversalsLab } from '../components/compare/TreeTraversalsLab';
+import { getRelatedCompareLabs } from '../components/compare/compareLabs';
 import {
   ALGORITHM_CATEGORIES,
   IMPLEMENTED_ALGORITHMS,
@@ -39,6 +52,11 @@ import { useUser } from '../context/UserContext';
 import { useSeo } from '../hooks/useSeo';
 import { exportAlgorithmAsGif, exportAlgorithmAsVideo } from '../utils/exportMedia';
 import { exportAlgorithmAsPdf } from '../utils/exportPdf';
+import {
+  getInitialSoundEnabled,
+  playStepSound,
+  saveSoundEnabled,
+} from '../utils/soundEngine';
 
 export const WorkspacePage: React.FC = () => {
   const { algorithmId } = useParams<{ algorithmId: string }>();
@@ -55,6 +73,8 @@ export const WorkspacePage: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
+  const [workspaceTab, setWorkspaceTab] = useState<'visualizer' | 'compare'>('visualizer');
+  const relatedLabs = useMemo(() => getRelatedCompareLabs(algorithm.id), [algorithm.id]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     [algorithm.category]: true,
   });
@@ -89,6 +109,7 @@ export const WorkspacePage: React.FC = () => {
 
   // Sync URL algorithm change
   useEffect(() => {
+    setWorkspaceTab('visualizer');
     recordView(algorithm.id);
 
     // Check URL query params for shared configuration
@@ -137,6 +158,21 @@ export const WorkspacePage: React.FC = () => {
 
   const activeStep = execution.steps[playback.currentStep] ?? execution.steps[0];
   const isBookmarked = bookmarks.includes(algorithm.id);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getInitialSoundEnabled());
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      saveSoundEnabled(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (playback.currentStep > 0) {
+      playStepSound(activeStep, soundEnabled);
+    }
+  }, [playback.currentStep, activeStep, soundEnabled]);
 
   const applyCustomInput = (arrOverride?: number[], targetOverride?: number) => {
     let numbers: number[] = [];
@@ -514,6 +550,37 @@ export const WorkspacePage: React.FC = () => {
                 </button>
               </div>
 
+              {relatedLabs.length > 0 && (
+                relatedLabs[0].mode === 'side-by-side' ? (
+                  <Link
+                    to={`/compare?left=${algorithm.id}&mid=merge-sort&right=quick-sort&count=3`}
+                    className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
+                    title="Compare 2 or 3 sorting algorithms side-by-side"
+                  >
+                    <GitCompare className="h-3.5 w-3.5" />
+                    <span>Compare 2/3 Sorts</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setWorkspaceTab((t) => (t === 'visualizer' ? 'compare' : 'visualizer'))
+                    }
+                    className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      workspaceTab === 'compare'
+                        ? 'border-sky-500 bg-sky-500 text-slate-950'
+                        : 'border-sky-500/40 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300'
+                    }`}
+                    title={`Open ${relatedLabs[0].label}`}
+                  >
+                    <GitCompare className="h-3.5 w-3.5" />
+                    <span>
+                      {workspaceTab === 'compare' ? 'Back to Visualizer' : relatedLabs[0].shortLabel}
+                    </span>
+                  </button>
+                )
+              )}
+
               <Link
                 to={`/algorithm/${algorithm.id}`}
                 className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -811,36 +878,81 @@ export const WorkspacePage: React.FC = () => {
           </div>
 
           {/* Interactive Visualization Canvas + Right Inspector */}
-          <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
-            <div className="flex flex-col justify-center overflow-y-auto bg-white p-4 sm:p-6 lg:col-span-7 xl:col-span-8 dark:bg-slate-900">
-              <ArrayVisualizer step={activeStep} viewMode={viewMode} svgRef={svgRef} />
+          {workspaceTab === 'compare' && relatedLabs.length > 0 ? (
+            <div className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 dark:bg-slate-950">
+              <div className="mx-auto max-w-6xl space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                    Interactive Comparison Lab for <strong className="text-slate-900 dark:text-white">{algorithm.name}</strong>
+                  </div>
+                  <Link
+                    to={`/compare?mode=${relatedLabs[0].mode}`}
+                    className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-sky-400"
+                  >
+                    Open in Full Compare Laboratory →
+                  </Link>
+                </div>
+                {relatedLabs[0].mode === 'linear-vs-binary' && <LinearVsBinaryLab />}
+                {relatedLabs[0].mode === 'padmavyuham' && <PadmavyuhamMazeLab />}
+                {relatedLabs[0].mode === 'two-sum' && <TwoSumCompareLab />}
+                {relatedLabs[0].mode === 'contains-duplicate' && <ContainsDuplicateLab />}
+                {relatedLabs[0].mode === 'recursion-vs-memo' && <RecursionVsMemoLab />}
+                {relatedLabs[0].mode === 'tree-traversals' && <TreeTraversalsLab />}
+              </div>
             </div>
+          ) : (
+            <>
+              <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
+                <div className="flex flex-col justify-center overflow-y-auto bg-white p-4 sm:p-6 lg:col-span-7 xl:col-span-8 dark:bg-slate-900">
+                  {algorithm.id === 'n-queens' ? (
+                    <NQueensVisualizer step={activeStep} svgRef={svgRef} />
+                  ) : algorithm.id === 'sudoku-solver' ? (
+                    <SudokuVisualizer step={activeStep} svgRef={svgRef} />
+                  ) : algorithm.id === 'maze-solver' ? (
+                    <RatInMazeVisualizer step={activeStep} svgRef={svgRef} />
+                  ) : algorithm.id === 'tower-of-hanoi' ? (
+                    <TowerOfHanoiVisualizer step={activeStep} svgRef={svgRef} />
+                  ) : (
+                    <>
+                      <AlgorithmSpecBanner
+                        algorithmId={algorithm.id}
+                        step={activeStep}
+                        input={activeInput}
+                      />
+                      <ArrayVisualizer step={activeStep} viewMode={viewMode} svgRef={svgRef} />
+                    </>
+                  )}
+                </div>
 
-            <aside className="overflow-y-auto border-t border-slate-200 bg-white lg:col-span-5 lg:border-t-0 lg:border-l xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
-              <CodeInspector
-                algorithm={algorithm}
-                step={activeStep}
-                steps={execution.steps}
-                onSelectStep={playback.seekTo}
+                <aside className="overflow-y-auto border-t border-slate-200 bg-white lg:col-span-5 lg:border-t-0 lg:border-l xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                  <CodeInspector
+                    algorithm={algorithm}
+                    step={activeStep}
+                    steps={execution.steps}
+                    onSelectStep={playback.seekTo}
+                  />
+                </aside>
+              </div>
+
+              {/* Bottom Control Panel */}
+              <PlaybackControls
+                currentStep={playback.currentStep}
+                totalSteps={execution.steps.length}
+                isPlaying={playback.isPlaying}
+                speed={playback.speed}
+                onPlayPause={playback.togglePlay}
+                onNext={playback.nextStep}
+                onPrev={playback.prevStep}
+                onRestart={playback.restart}
+                onJumpToStart={playback.jumpToStart}
+                onJumpToEnd={playback.jumpToEnd}
+                onSeek={playback.seekTo}
+                onSpeedChange={playback.setSpeed}
+                soundEnabled={soundEnabled}
+                onToggleSound={toggleSound}
               />
-            </aside>
-          </div>
-
-          {/* Bottom Control Panel */}
-          <PlaybackControls
-            currentStep={playback.currentStep}
-            totalSteps={execution.steps.length}
-            isPlaying={playback.isPlaying}
-            speed={playback.speed}
-            onPlayPause={playback.togglePlay}
-            onNext={playback.nextStep}
-            onPrev={playback.prevStep}
-            onRestart={playback.restart}
-            onJumpToStart={playback.jumpToStart}
-            onJumpToEnd={playback.jumpToEnd}
-            onSeek={playback.seekTo}
-            onSpeedChange={playback.setSpeed}
-          />
+            </>
+          )}
         </main>
       </div>
 

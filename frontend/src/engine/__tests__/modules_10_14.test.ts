@@ -14,9 +14,9 @@ const MODULES_10_14 = [
   ...BIT_AND_HARD_ALGORITHMS,
 ];
 
-describe('Curriculum Modules 10–14 (19 New Topics)', () => {
-  it('registers all 19 topics as available', () => {
-    expect(MODULES_10_14).toHaveLength(19);
+describe('Curriculum Modules 10–14 (21 Topics)', () => {
+  it('registers all 21 topics as available', () => {
+    expect(MODULES_10_14).toHaveLength(21);
     for (const alg of MODULES_10_14) {
       expect(alg.available).toBe(true);
     }

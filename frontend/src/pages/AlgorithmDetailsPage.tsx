@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Play } from 'lucide-react';
+import { ArrowLeft, Download, GitCompare, Play } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { getRelatedCompareLabs } from '../components/compare/compareLabs';
 import { IMPLEMENTED_ALGORITHMS, getAlgorithmById } from '../engine';
 import type { SupportedLanguage } from '../engine/types';
 import { useUser } from '../context/UserContext';
@@ -64,6 +65,7 @@ export const AlgorithmDetailsPage: React.FC = () => {
   };
 
   const isTe = languageMode === 'te';
+  const relatedLabs = useMemo(() => getRelatedCompareLabs(algorithm.id), [algorithm.id]);
 
   return (
     <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -103,6 +105,23 @@ export const AlgorithmDetailsPage: React.FC = () => {
               <Download className="h-3.5 w-3.5" />
               <span>Print</span>
             </button>
+            {relatedLabs.length > 0 && (
+              <Link
+                to={
+                  relatedLabs[0].mode === 'side-by-side'
+                    ? `/compare?left=${algorithm.id}&mid=merge-sort&right=quick-sort&count=3`
+                    : `/compare?mode=${relatedLabs[0].mode}`
+                }
+                className="inline-flex items-center gap-1.5 rounded border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
+              >
+                <GitCompare className="h-3.5 w-3.5" />
+                <span>
+                  {relatedLabs[0].mode === 'side-by-side'
+                    ? 'Compare 2/3 Sorts'
+                    : relatedLabs[0].shortLabel}
+                </span>
+              </Link>
+            )}
             <Link
               to={`/visualize/${algorithm.id}`}
               className="inline-flex items-center gap-1.5 rounded bg-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
