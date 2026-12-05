@@ -80,8 +80,6 @@ function detectAutoMode(
   if (objs.some((o) => o.kind === 'linked-node')) return 'linked-list';
   if (objs.some((o) => o.kind === 'tree-node')) return 'tree';
 
-  if (snapshot.callStack.length >= 2) return 'recursion';
-
   const dictObj = objs.find((o) => o.kind === 'dict');
   if (dictObj && dictObj.entries?.some(([, v]) => v.kind === 'ref')) return 'graph';
 
@@ -102,6 +100,8 @@ function detectAutoMode(
   }
 
   if (objs.some((o) => o.kind === 'dict' || o.kind === 'set')) return 'hash-map';
+
+  if (snapshot.callStack.length >= 2) return 'recursion';
 
   const hasStr = Object.values(snapshot.locals).some(
     (v) => v.kind === 'primitive' && typeof v.value === 'string' && v.value.length > 1
@@ -537,9 +537,19 @@ export const DynamicVisualizerCanvas: React.FC<DynamicVisualizerCanvasProps> = (
   }
 
   // 9. ARRAY / STRING / TWO POINTERS / SLIDING WINDOW / STACK / QUEUE
+  // Also include list objects referenced in outer stack frames (e.g. nums in searchRange -> find_bound)
   const allListVars = Object.entries(locals).filter(
     ([, v]) => v.kind === 'ref' && v.refId && objects[v.refId]?.kind === 'list'
   );
+  if (allListVars.length === 0 && snapshot.callStack.length > 0) {
+    for (const frame of snapshot.callStack) {
+      for (const [k, v] of Object.entries(frame.args)) {
+        if (v.kind === 'ref' && v.refId && objects[v.refId]?.kind === 'list') {
+          allListVars.push([k, v]);
+        }
+      }
+    }
+  }
   const allStringVars = Object.entries(locals).filter(
     ([, v]) => v.kind === 'primitive' && typeof v.value === 'string'
   );
@@ -547,6 +557,19 @@ export const DynamicVisualizerCanvas: React.FC<DynamicVisualizerCanvasProps> = (
   if (allListVars.length > 0 || allStringVars.length > 0) {
     return (
       <div className="space-y-3">
+        {snapshot.callStack.length >= 2 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+            <span className="font-semibold text-slate-400">Call Stack:</span>
+            {snapshot.callStack.map((f, idx) => (
+              <React.Fragment key={idx}>
+                {idx > 0 && <span className="text-slate-400">→</span>}
+                <span className={idx === snapshot.callStack.length - 1 ? 'font-bold text-[#2563EB] dark:text-sky-300' : ''}>
+                  {f.funcName}()
+                </span>
+              </React.Fragment>
+            ))}
+          </div>
+        )}
         {snapshot.event === 'return' && snapshot.returnValue !== undefined && (
           <div className="rounded border border-emerald-300 bg-emerald-50 px-3 py-1.5 font-mono text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             Return → {snapshot.returnValue}

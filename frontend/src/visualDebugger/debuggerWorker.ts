@@ -380,7 +380,7 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
             if f.f_code.co_filename == "<user_code>" and (include_module or f.f_code.co_name != "<module>"):
                 args_ser = {}
                 for k, v in list(f.f_locals.items())[:8]:
-                    if k != "self" and not k.startswith("__"):
+                    if k != "self" and not k.startswith("__") and not callable(v):
                         args_ser[k] = serialize_val(v, objects_map)
                 frames.append({
                     "funcName": f.f_code.co_name,
