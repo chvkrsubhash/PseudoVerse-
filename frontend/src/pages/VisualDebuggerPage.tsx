@@ -61,6 +61,7 @@ export const VisualDebuggerPage: React.FC = () => {
   const [loginName, setLoginName] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
 
+  const [language, setLanguage] = useState<'python' | 'java' | 'cpp'>('python');
   const [code, setCode] = useState(
     `def solve(nums, target):\n    # Write your Python code here\n    for i, x in enumerate(nums):\n        if x == target:\n            return i\n    return -1\n`
   );
@@ -90,7 +91,7 @@ export const VisualDebuggerPage: React.FC = () => {
   useEffect(() => {
     if (!user) return;
     const handle = window.setTimeout(() => {
-      parseAstInDebuggerWorker(code)
+      parseAstInDebuggerWorker(code, language)
         .then((res) => {
           if (res.valid) {
             const entries: string[] = [...res.functions];
@@ -101,7 +102,7 @@ export const VisualDebuggerPage: React.FC = () => {
             }
             if (entries.length > 0 && !entries.includes(entryPoint)) {
               setEntryPoint(entries[0]);
-            } else if (entries.length === 0 && entryPoint !== '<module>') {
+            } else if (entries.length === 0 && language === 'python' && entryPoint !== '<module>') {
               setEntryPoint('<module>');
             }
           }
@@ -115,7 +116,7 @@ export const VisualDebuggerPage: React.FC = () => {
         .catch(() => {});
     }, 550);
     return () => window.clearTimeout(handle);
-  }, [code, user, entryPoint]);
+  }, [code, language, user, entryPoint]);
 
   // Playback timer with breakpoint support
   useEffect(() => {
@@ -148,6 +149,7 @@ export const VisualDebuggerPage: React.FC = () => {
         .filter(Boolean);
       const res = await runTracedInDebuggerWorker({
         code,
+        language,
         entryPoint,
         params,
         stdinText,
@@ -280,9 +282,38 @@ export const VisualDebuggerPage: React.FC = () => {
         {/* Top Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs font-bold text-[#172B4D] dark:bg-slate-800 dark:text-white">
-              Python 3 (Pyodide Trace)
-            </span>
+            <select
+              value={language}
+              onChange={(e) => {
+                const next = e.target.value as 'python' | 'java' | 'cpp';
+                setLanguage(next);
+                setSession(null);
+                setStepIdx(0);
+                setRunError(null);
+                if (next === 'cpp') {
+                  setCode(
+                    `class Solution {\npublic:\n    int search(vector<int>& nums, int target) {\n        int low = 0, high = nums.size() - 1;\n        while (low <= high) {\n            int mid = low + (high - low) / 2;\n            if (nums[mid] == target) return mid;\n            if (nums[mid] < target) low = mid + 1;\n            else high = mid - 1;\n        }\n        return -1;\n    }\n};\n`
+                  );
+                  setEntryPoint('search');
+                } else if (next === 'java') {
+                  setCode(
+                    `class Solution {\n    public int search(int[] nums, int target) {\n        int low = 0, high = nums.length - 1;\n        while (low <= high) {\n            int mid = low + (high - low) / 2;\n            if (nums[mid] == target) return mid;\n            if (nums[mid] < target) low = mid + 1;\n            else high = mid - 1;\n        }\n        return -1;\n    }\n}\n`
+                  );
+                  setEntryPoint('search');
+                } else {
+                  setCode(
+                    `def solve(nums, target):\n    for i, x in enumerate(nums):\n        if x == target:\n            return i\n    return -1\n`
+                  );
+                  setEntryPoint('solve');
+                }
+              }}
+              aria-label="Select debugger language"
+              className="rounded border border-slate-300 bg-slate-100 px-2 py-1 font-mono text-xs font-bold text-[#172B4D] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            >
+              <option value="python">Python 3 (Pyodide)</option>
+              <option value="java">Java (Worker)</option>
+              <option value="cpp">C++ (Worker)</option>
+            </select>
 
             <button
               type="button"
@@ -450,6 +481,7 @@ export const VisualDebuggerPage: React.FC = () => {
           <div className="lg:col-span-6">
             <DebuggerEditorPanel
               code={code}
+              language={language}
               onChangeCode={setCode}
               activeLine={currentSnap?.line ?? null}
               errorLine={session?.error?.line ?? null}

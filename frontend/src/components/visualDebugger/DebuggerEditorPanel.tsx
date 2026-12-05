@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 
 interface DebuggerEditorPanelProps {
   code: string;
+  language: 'python' | 'java' | 'cpp';
   onChangeCode: (code: string) => void;
   activeLine: number | null;
   errorLine: number | null;
@@ -16,6 +17,7 @@ interface DebuggerEditorPanelProps {
 
 export const DebuggerEditorPanel: React.FC<DebuggerEditorPanelProps> = ({
   code,
+  language,
   onChangeCode,
   activeLine,
   errorLine,
@@ -85,7 +87,7 @@ export const DebuggerEditorPanel: React.FC<DebuggerEditorPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
-            Python Editor
+            {language === 'cpp' ? 'C++ Editor' : language === 'java' ? 'Java Editor' : 'Python Editor'}
           </span>
 
           {astPreview && (
@@ -141,7 +143,7 @@ export const DebuggerEditorPanel: React.FC<DebuggerEditorPanelProps> = ({
       <div className="min-h-[340px] flex-1 overflow-hidden">
         <Editor
           height="100%"
-          language="python"
+          language={language}
           value={code}
           theme={theme === 'dark' ? 'vs-dark' : 'vs-light'}
           onChange={(v) => onChangeCode(v ?? '')}

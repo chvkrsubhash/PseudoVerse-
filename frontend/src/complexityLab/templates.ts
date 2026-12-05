@@ -152,6 +152,60 @@ export const ALGORITHM_TEMPLATES: AlgorithmTemplate[] = [
     defaultSizes: [4, 8, 12, 16, 20, 22],
   },
   {
+    id: 'cpp-binary-search',
+    name: 'Binary Search (C++)',
+    language: 'cpp',
+    description: 'C++ Solution class binary search in O(log n) time.',
+    code: `class Solution {
+public:
+    int search(vector<int>& nums, int target) {
+        int low = 0, high = nums.size() - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            if (nums[mid] == target) return mid;
+            if (nums[mid] < target) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
+    }
+};
+`,
+    defaultInput: {
+      rawInput: '[2, 7, 11, 15, 22, 30]',
+      inputKind: 'sorted-array',
+      targetValue: '22',
+      stdinText: '',
+    },
+    defaultSizes: [10, 50, 100, 500, 1000, 2500],
+  },
+  {
+    id: 'java-two-sum',
+    name: 'Two Sum (Java)',
+    language: 'java',
+    description: 'Java HashMap one-pass Two Sum in O(n) time.',
+    code: `class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        HashMap<Integer, Integer> map = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            int need = target - nums[i];
+            if (map.containsKey(need)) {
+                return new int[]{map.get(need), i};
+            }
+            map.put(nums[i], i);
+        }
+        return new int[]{};
+    }
+}
+`,
+    defaultInput: {
+      rawInput: '[2, 7, 11, 15]',
+      inputKind: 'array',
+      targetValue: '9',
+      stdinText: '',
+    },
+    defaultSizes: [10, 50, 100, 500, 1000, 2500],
+  },
+  {
     id: 'js-linear-search',
     name: 'Linear Search (JavaScript)',
     language: 'javascript',

@@ -131,13 +131,6 @@ export const ComplexityLabPage: React.FC = () => {
   };
 
   const handleRunCode = async () => {
-    if (language !== 'python' && language !== 'javascript') {
-      setErrorMsg(
-        `${language.toUpperCase()} execution adapter is registered for future compiler WASM integration. Please select Python (Pyodide) or JavaScript (Worker).`
-      );
-      return;
-    }
-
     setIsRunning(true);
     setErrorMsg(null);
     setActiveTab('output');
@@ -170,13 +163,6 @@ export const ComplexityLabPage: React.FC = () => {
   };
 
   const handleAnalyzeComplexity = async () => {
-    if (language !== 'python' && language !== 'javascript') {
-      setErrorMsg(
-        `${language.toUpperCase()} execution adapter is not active yet. Use Python (Pyodide) or JavaScript (Worker).`
-      );
-      return;
-    }
-
     setIsRunning(true);
     setErrorMsg(null);
     setLivePoints([]);

@@ -2,6 +2,8 @@
 
 /* eslint-disable no-restricted-globals */
 
+import { analyzeCppJavaStatic, executeCppJava } from './cppJavaEngine';
+
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.mjs';
 const MAX_OUTPUT_CHARS = 65536;
 
@@ -322,6 +324,11 @@ self.onmessage = async (event: MessageEvent) => {
   try {
     if (action === 'analyze-static') {
       const { code, language } = msg;
+      if (language === 'cpp' || language === 'java') {
+        const res = analyzeCppJavaStatic(code, language);
+        self.postMessage({ id, ok: true, result: res });
+        return;
+      }
       if (language !== 'python') {
         self.postMessage({
           id,
@@ -361,6 +368,28 @@ self.onmessage = async (event: MessageEvent) => {
 
     if (action === 'run-custom') {
       const { code, language, inputArg, targetArg, stdinText, instrumentOps } = msg;
+
+      if (language === 'cpp' || language === 'java') {
+        const args = targetArg !== null && targetArg !== undefined ? [inputArg, targetArg] : [inputArg];
+        const res = executeCppJava({ code, lang: language, args, recordTrace: false });
+        self.postMessage({
+          id,
+          ok: true,
+          result: {
+            stdout: truncateOutput(res.stdout),
+            stderr: '',
+            returnValue: res.finalReturn,
+            initTimeMs: 0,
+            compileTimeMs: 0.2,
+            execTimeMs: res.execTimeMs,
+            opsCount: res.totalOps,
+            peakPythonBytes: null,
+            browserHeapBytes: getBrowserHeapBytes(),
+            error: res.error ? `${res.error.type} (Line ${res.error.line}): ${res.error.message}` : null,
+          },
+        });
+        return;
+      }
 
       if (language === 'javascript') {
         const tCompile0 = performance.now();
@@ -480,6 +509,50 @@ json.dumps({
     if (action === 'run-benchmark') {
       const { code, language, sizes, repetitions, seed, pattern, customGeneratorCode, instrumentOps } =
         msg;
+
+      if (language === 'cpp' || language === 'java') {
+        const points = [];
+        for (const n of sizes as number[]) {
+          const times: number[] = [];
+          const opsArr: number[] = [];
+          let lastOut = '';
+          for (let r = 0; r < repetitions; r++) {
+            const arr = Array.from({ length: n }, (_, idx) =>
+              pattern === 'sorted' || pattern === 'best-case'
+                ? idx + 1
+                : pattern === 'reverse' || pattern === 'worst-case'
+                  ? n - idx
+                  : ((idx * 1103515245 + seed + r) % 10000)
+            );
+            const res = executeCppJava({
+              code,
+              lang: language,
+              args: [arr, arr[arr.length - 1]],
+              recordTrace: false,
+            });
+            times.push(res.execTimeMs);
+            opsArr.push(res.totalOps);
+            if (r === 0) lastOut = res.finalReturn.slice(0, 60);
+          }
+          times.sort((a, b) => a - b);
+          const point = {
+            n,
+            medianTimeMs: Number(times[Math.floor(times.length / 2)].toFixed(4)),
+            minTimeMs: Number(times[0].toFixed(4)),
+            maxTimeMs: Number(times[times.length - 1].toFixed(4)),
+            totalTimeMs: Number(times.reduce((a, b) => a + b, 0).toFixed(4)),
+            avgOps: Number((opsArr.reduce((a, b) => a + b, 0) / opsArr.length).toFixed(2)),
+            peakPythonBytes: null,
+            browserHeapBytes: getBrowserHeapBytes(),
+            repetitions,
+            outputPreview: lastOut,
+          };
+          points.push(point);
+          self.postMessage({ id, type: 'progress', point });
+        }
+        self.postMessage({ id, ok: true, result: { points } });
+        return;
+      }
 
       if (language === 'javascript') {
         const runner = new Function(

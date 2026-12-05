@@ -194,3 +194,4 @@ export const NewFeaturesPage: React.FC = () => {
     </div>
   );
 };
+

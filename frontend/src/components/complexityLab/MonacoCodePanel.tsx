@@ -33,10 +33,9 @@ interface MonacoCodePanelProps {
 
 const LANGUAGE_OPTIONS: { id: LabLanguage; label: string; supported: boolean }[] = [
   { id: 'python', label: 'Python (Pyodide)', supported: true },
+  { id: 'java', label: 'Java (Worker)', supported: true },
+  { id: 'cpp', label: 'C++ (Worker)', supported: true },
   { id: 'javascript', label: 'JavaScript (Worker)', supported: true },
-  { id: 'c', label: 'C (Adapter Ready)', supported: false },
-  { id: 'cpp', label: 'C++ (Adapter Ready)', supported: false },
-  { id: 'java', label: 'Java (Adapter Ready)', supported: false },
 ];
 
 export const MonacoCodePanel: React.FC<MonacoCodePanelProps> = ({

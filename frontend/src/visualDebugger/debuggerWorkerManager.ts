@@ -67,13 +67,15 @@ function postTask<T>(payload: Record<string, unknown>, timeoutMs: number): Promi
 
 export function parseAstInDebuggerWorker(
   code: string,
+  language: 'python' | 'java' | 'cpp' = 'python',
   timeoutMs = 15000
 ): Promise<StaticAstPreview> {
-  return postTask<StaticAstPreview>({ action: 'parse-ast', code }, timeoutMs);
+  return postTask<StaticAstPreview>({ action: 'parse-ast', code, language }, timeoutMs);
 }
 
 export function runTracedInDebuggerWorker(params: {
   code: string;
+  language?: 'python' | 'java' | 'cpp';
   entryPoint: string;
   params: InputParam[];
   stdinText: string;
@@ -85,6 +87,7 @@ export function runTracedInDebuggerWorker(params: {
     {
       action: 'trace-execute',
       code: params.code,
+      language: params.language ?? 'python',
       entryPoint: params.entryPoint,
       params: params.params,
       stdinText: params.stdinText,

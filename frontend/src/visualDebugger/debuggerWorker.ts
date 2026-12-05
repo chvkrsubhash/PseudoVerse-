@@ -1,6 +1,8 @@
 /// <reference lib="webworker" />
 /* eslint-disable no-restricted-globals */
 
+import { analyzeCppJavaStatic, executeCppJava } from '../complexityLab/cppJavaEngine';
+
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.mjs';
 const MAX_STDOUT_CHARS = 32768;
 
@@ -539,6 +541,53 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
 self.onmessage = async (event: MessageEvent) => {
   const { id, action } = event.data;
   try {
+    const lang = event.data.language ?? 'python';
+
+    if (lang === 'cpp' || lang === 'java') {
+      if (action === 'parse-ast') {
+        const res = analyzeCppJavaStatic(event.data.code, lang);
+        self.postMessage({
+          id,
+          ok: true,
+          result: {
+            valid: true,
+            functions: res.functions,
+            classes: [],
+            variables: [],
+            loops: res.loops,
+            conditionals: res.conditionals,
+            dataStructures: res.auxDataStructures,
+            flowchart: res.flowchart,
+          },
+        });
+        return;
+      }
+
+      if (action === 'trace-execute') {
+        const { code, entryPoint, params, maxSteps } = event.data;
+        const args = (params ?? []).map((p: { type: string; value: string }) => {
+          if (p.type === 'int') return parseInt(p.value, 10);
+          if (p.type === 'float') return parseFloat(p.value);
+          if (p.type === 'string') return String(p.value);
+          try {
+            return JSON.parse(p.value);
+          } catch {
+            return p.value;
+          }
+        });
+        const res = executeCppJava({
+          code,
+          lang,
+          args,
+          entryPoint,
+          recordTrace: true,
+          maxSteps: maxSteps ?? 1200,
+        });
+        self.postMessage({ id, ok: true, result: res });
+        return;
+      }
+    }
+
     const py = await ensurePyodide();
     await py.runPythonAsync(PYTHON_DEBUGGER_ENGINE);
 
