@@ -397,6 +397,7 @@ __pv_compile_done = time.perf_counter()
 __pv_in = json.loads(__pv_input_json)
 __pv_tgt = json.loads(__pv_target_json)
 __pv_ns = __pv_make_ns()
+__pv_ns["__pv_ops__"] = 0
 
 __pv_old_stdout, __pv_old_stderr, __pv_old_stdin = sys.stdout, sys.stderr, sys.stdin
 sys.stdout = io.StringIO()
@@ -431,7 +432,7 @@ json.dumps({
     "stderr": __pv_serr,
     "returnValue": repr(__pv_ret) if __pv_ret is not None else "None",
     "execTimeMs": round((__pv_t1 - __pv_t0) * 1000, 4),
-    "opsCount": __pv_ops__ if __pv_use_ops else None,
+    "opsCount": __pv_ns.get("__pv_ops__", 0) if __pv_use_ops else None,
     "peakPythonBytes": int(__pv_peak_mem),
     "error": __pv_err,
 })
@@ -521,6 +522,7 @@ __pv_ops__ = 0
 __pv_src_exec = __pv_instrument_source(__pv_raw_code) if __pv_use_ops else __pv_raw_code
 __pv_compiled = compile(__pv_src_exec, "<benchmark>", "exec")
 __pv_ns = __pv_make_ns()
+__pv_ns["__pv_ops__"] = 0
 exec(__pv_compiled, __pv_ns)
 __pv_solve_fn = __pv_resolve_entry(__pv_ns, __pv_raw_code)
 if not callable(__pv_solve_fn):
@@ -574,7 +576,7 @@ __pv_out_preview = ""
 for __r in range(__pv_reps):
     __inp = __pv_make_input(__pv_n, __r)
     __tgt = __inp[-1] if isinstance(__inp, list) and len(__inp) > 0 else None
-    __pv_ops__ = 0
+    __pv_ns["__pv_ops__"] = 0
     tracemalloc.start()
     __t0 = time.perf_counter()
     try:
@@ -588,7 +590,7 @@ for __r in range(__pv_reps):
         __pv_peak_max = __pk
     __pv_times.append((__t1 - __t0) * 1000.0)
     if __pv_use_ops:
-        __pv_ops_list.append(__pv_ops__)
+        __pv_ops_list.append(__pv_ns.get("__pv_ops__", 0))
     if __r == 0:
         __pv_out_preview = repr(__res)[:60]
 
