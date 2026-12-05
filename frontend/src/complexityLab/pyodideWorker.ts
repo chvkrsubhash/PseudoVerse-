@@ -244,6 +244,48 @@ def __pv_instrument_source(source_code):
     tree = __PvOpsInstrumenter().visit(tree)
     ast.fix_missing_locations(tree)
     return ast.unparse(tree)
+
+def __pv_make_ns():
+    from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
+    from collections import Counter, OrderedDict, defaultdict, deque
+    import bisect, functools, heapq, itertools, math, re
+    class ListNode:
+        def __init__(self, val=0, next=None):
+            self.val = val; self.next = next
+    class TreeNode:
+        def __init__(self, val=0, left=None, right=None):
+            self.val = val; self.left = left; self.right = right
+    return {
+        "__name__": "__main__",
+        "List": List, "Dict": Dict, "Set": Set, "Tuple": Tuple,
+        "Optional": Optional, "Any": Any, "Union": Union, "Callable": Callable,
+        "Sequence": Sequence, "Iterable": Iterable, "Mapping": Mapping,
+        "deque": deque, "defaultdict": defaultdict, "Counter": Counter, "OrderedDict": OrderedDict,
+        "heapq": heapq, "bisect": bisect, "itertools": itertools,
+        "functools": functools, "lru_cache": functools.lru_cache,
+        "math": math, "re": re, "ListNode": ListNode, "TreeNode": TreeNode,
+    }
+
+def __pv_resolve_entry(ns, source_code):
+    if "solve" in ns and callable(ns["solve"]):
+        return ns["solve"]
+    tree = ast.parse(source_code)
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            cls = ns.get(node.name)
+            if isinstance(cls, type):
+                for m in node.body:
+                    if isinstance(m, ast.FunctionDef) and m.name != "__init__":
+                        inst = cls()
+                        fn = getattr(inst, m.name, None)
+                        if callable(fn):
+                            return fn
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            fn = ns.get(node.name)
+            if callable(fn):
+                return fn
+    return None
 `;
 
 function truncateOutput(str: string): string {
@@ -354,7 +396,7 @@ __pv_compile_done = time.perf_counter()
 
 __pv_in = json.loads(__pv_input_json)
 __pv_tgt = json.loads(__pv_target_json)
-__pv_ns = {"__name__": "__main__"}
+__pv_ns = __pv_make_ns()
 
 __pv_old_stdout, __pv_old_stderr, __pv_old_stdin = sys.stdout, sys.stderr, sys.stdin
 sys.stdout = io.StringIO()
@@ -367,11 +409,12 @@ __pv_ret = None
 __pv_err = None
 try:
     exec(__pv_compiled, __pv_ns)
-    if "solve" in __pv_ns and callable(__pv_ns["solve"]):
+    __pv_fn = __pv_resolve_entry(__pv_ns, __pv_raw_code)
+    if callable(__pv_fn):
         try:
-            __pv_ret = __pv_ns["solve"](__pv_in, __pv_tgt)
+            __pv_ret = __pv_fn(__pv_in, __pv_tgt)
         except TypeError:
-            __pv_ret = __pv_ns["solve"](__pv_in)
+            __pv_ret = __pv_fn(__pv_in)
 except Exception as e:
     import traceback
     __pv_err = traceback.format_exc()
@@ -473,15 +516,29 @@ json.dumps({
       py.globals.set('__pv_seed', Number(seed ?? 42));
 
       await py.runPythonAsync(`
-import time, random, json, tracemalloc
+import time, random, json, tracemalloc, inspect
 __pv_ops__ = 0
 __pv_src_exec = __pv_instrument_source(__pv_raw_code) if __pv_use_ops else __pv_raw_code
 __pv_compiled = compile(__pv_src_exec, "<benchmark>", "exec")
-__pv_ns = {"__name__": "__main__"}
+__pv_ns = __pv_make_ns()
 exec(__pv_compiled, __pv_ns)
-__pv_solve_fn = __pv_ns.get("solve")
+__pv_solve_fn = __pv_resolve_entry(__pv_ns, __pv_raw_code)
 if not callable(__pv_solve_fn):
-    raise ValueError("Define a function named solve(arr, target=None) to run Performance Analysis.")
+    raise ValueError("Define a function or class Solution method to run Performance Analysis.")
+
+__pv_expects_str_list = False
+__pv_expects_str = False
+try:
+    __sig = inspect.signature(__pv_solve_fn)
+    __params = list(__sig.parameters.values())
+    if __params:
+        __ann = str(__params[0].annotation)
+        if "List[str]" in __ann or "list[str]" in __ann:
+            __pv_expects_str_list = True
+        elif __ann == "<class 'str'>" or __ann == "str":
+            __pv_expects_str = True
+except Exception:
+    pass
 
 __pv_gen_fn = None
 if __pv_pattern == "custom-generator" and __pv_gen_code.strip():
@@ -493,6 +550,10 @@ def __pv_make_input(n, rep):
     rng = random.Random(__pv_seed + rep)
     if __pv_gen_fn is not None:
         return __pv_gen_fn(n, __pv_seed + rep)
+    if __pv_expects_str_list:
+        return [f"pre_{rng.randint(1, max(5, n))}" for _ in range(n)]
+    if __pv_expects_str:
+        return "".join(chr(97 + (i % 26)) for i in range(n))
     if __pv_pattern in ("sorted", "best-case"):
         return list(range(1, n + 1))
     if __pv_pattern in ("reverse", "worst-case"):

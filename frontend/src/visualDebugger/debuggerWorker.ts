@@ -208,11 +208,36 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
     params = json.loads(params_json)
     watches = json.loads(watches_json)
 
+    from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
+    from collections import Counter, OrderedDict, defaultdict, deque
+    import bisect, functools, heapq, itertools, math, re
+
     ns = {
         "__name__": "__main__",
         "ListNode": ListNode,
         "TreeNode": TreeNode,
+        "List": List,
+        "Dict": Dict,
+        "Set": Set,
+        "Tuple": Tuple,
+        "Optional": Optional,
+        "Any": Any,
+        "Union": Union,
+        "Callable": Callable,
+        "Sequence": Sequence,
+        "Iterable": Iterable,
+        "Mapping": Mapping,
         "deque": deque,
+        "defaultdict": defaultdict,
+        "Counter": Counter,
+        "OrderedDict": OrderedDict,
+        "heapq": heapq,
+        "bisect": bisect,
+        "itertools": itertools,
+        "functools": functools,
+        "lru_cache": functools.lru_cache,
+        "math": math,
+        "re": re,
     }
 
     compiled = compile(source_code, "<user_code>", "exec")
