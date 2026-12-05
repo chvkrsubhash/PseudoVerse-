@@ -23,6 +23,42 @@ function formatVal(v: SerializedValue | undefined, objects: Record<string, Seria
   return v.typeName ?? 'obj';
 }
 
+const NON_INDEX_VAR_NAMES = new Set([
+  'target',
+  'k',
+  'n',
+  'm',
+  'x',
+  'y',
+  'val',
+  'num',
+  'ans',
+  'res',
+  'best',
+  'sum',
+  'total',
+  'curr',
+  'win_sum',
+  'count',
+  'cnt',
+  'diff',
+  'need',
+  'temp',
+  'max_val',
+  'min_val',
+]);
+
+function isLikelyIndexVar(varName: string, val: SerializedValue, arrayLen: number): boolean {
+  if (NON_INDEX_VAR_NAMES.has(varName.toLowerCase())) return false;
+  return (
+    val.kind === 'primitive' &&
+    typeof val.value === 'number' &&
+    Number.isInteger(val.value) &&
+    val.value >= 0 &&
+    val.value < arrayLen
+  );
+}
+
 function detectAutoMode(
   snapshot: TraceSnapshot | null,
   params: InputParam[]
@@ -57,13 +93,8 @@ function detectAutoMode(
     if (hasNested) return 'matrix';
 
     const len = listObj.items?.length ?? 0;
-    const intLocals = Object.entries(snapshot.locals).filter(
-      ([, v]) =>
-        v.kind === 'primitive' &&
-        typeof v.value === 'number' &&
-        Number.isInteger(v.value) &&
-        v.value >= 0 &&
-        v.value < len
+    const intLocals = Object.entries(snapshot.locals).filter(([name, v]) =>
+      isLikelyIndexVar(name, v, len)
     );
     if (intLocals.length >= 2) return 'two-pointers';
     if (listObj.type === 'deque') return 'queue';
@@ -512,21 +543,16 @@ export const DynamicVisualizerCanvas: React.FC<DynamicVisualizerCanvasProps> = (
   const listObj = primaryList && primaryList[1].refId ? objects[primaryList[1].refId] : null;
   const items = listObj?.items ?? [];
 
-  // Any integer locals within array bounds act as dynamic pointer badges!
+  // Any likely index integer locals within array bounds act as dynamic pointer badges
   const pointersByIdx = new Map<number, string[]>();
   const indexValues: number[] = [];
   for (const [varName, val] of Object.entries(locals)) {
-    if (
-      val.kind === 'primitive' &&
-      typeof val.value === 'number' &&
-      Number.isInteger(val.value) &&
-      val.value >= 0 &&
-      val.value < items.length
-    ) {
-      const list = pointersByIdx.get(val.value) ?? [];
+    if (isLikelyIndexVar(varName, val, items.length)) {
+      const idxNum = val.value as number;
+      const list = pointersByIdx.get(idxNum) ?? [];
       list.push(varName);
-      pointersByIdx.set(val.value, list);
-      indexValues.push(val.value);
+      pointersByIdx.set(idxNum, list);
+      indexValues.push(idxNum);
     }
   }
 
