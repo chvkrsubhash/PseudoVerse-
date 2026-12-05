@@ -265,7 +265,10 @@ def __pv_run_traced(source_code, entry_point, params_json, stdin_text, watches_j
             vals = json.loads(raw) if raw.strip().startswith("[") else [x.strip() for x in raw.split(",") if x.strip()]
             call_args.append(set(vals))
         else:
-            call_args.append(json.loads(raw))
+            try:
+                call_args.append(json.loads(raw))
+            except Exception:
+                call_args.append(ast.literal_eval(raw))
 
     snapshots = []
     truncated = [False]

@@ -161,6 +161,8 @@ export const VisualDebuggerPage: React.FC = () => {
       setStepIdx(0);
       if (res.error) {
         setBottomTab('errors');
+      } else if (bottomTab === 'errors') {
+        setBottomTab('variables');
       }
     } catch (err) {
       setRunError(err instanceof Error ? err.message : String(err));

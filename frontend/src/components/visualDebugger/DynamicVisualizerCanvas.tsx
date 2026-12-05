@@ -239,23 +239,21 @@ export const DynamicVisualizerCanvas: React.FC<DynamicVisualizerCanvasProps> = (
   // 4. LINKED LIST MODE
   if (effectiveMode === 'linked-list') {
     const linkedNodes = Object.values(objects).filter((o) => o.kind === 'linked-node');
-    const pointerRefs = new Map<string, string[]>();
-    for (const [varName, val] of Object.entries(locals)) {
-      if (val.kind === 'ref' && val.refId) {
-        const list = pointerRefs.get(val.refId) ?? [];
-        list.push(varName);
-        pointerRefs.set(val.refId, list);
+    if (linkedNodes.length > 0) {
+      const pointerRefs = new Map<string, string[]>();
+      for (const [varName, val] of Object.entries(locals)) {
+        if (val.kind === 'ref' && val.refId) {
+          const list = pointerRefs.get(val.refId) ?? [];
+          list.push(varName);
+          pointerRefs.set(val.refId, list);
+        }
       }
-    }
 
-    return (
-      <div className="space-y-3">
-        <div className="text-xs font-bold text-slate-500 uppercase">
-          Linked List Nodes &amp; References
-        </div>
-        {linkedNodes.length === 0 ? (
-          <div className="text-xs text-slate-500">No ListNode objects in current scope.</div>
-        ) : (
+      return (
+        <div className="space-y-3">
+          <div className="text-xs font-bold text-slate-500 uppercase">
+            Linked List Nodes &amp; References
+          </div>
           <div className="flex flex-wrap items-center gap-2 overflow-x-auto rounded border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/30">
             {linkedNodes.map((nd) => {
               const ptrs = pointerRefs.get(nd.id) ?? [];
@@ -283,9 +281,9 @@ export const DynamicVisualizerCanvas: React.FC<DynamicVisualizerCanvasProps> = (
               );
             })}
           </div>
-        )}
-      </div>
-    );
+        </div>
+      );
+    }
   }
 
   // 5. TREE MODE
