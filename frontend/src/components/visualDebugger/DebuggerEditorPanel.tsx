@@ -1,15 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import { AlertTriangle, CheckCircle2, Redo2, Undo2 } from 'lucide-react';
-import { DEBUGGER_TEMPLATES } from '../../visualDebugger/templates';
-import type { DebuggerTemplate, StaticAstPreview } from '../../visualDebugger/types';
+import type { StaticAstPreview } from '../../visualDebugger/types';
 import { useTheme } from '../../context/ThemeContext';
 
 interface DebuggerEditorPanelProps {
   code: string;
   onChangeCode: (code: string) => void;
-  selectedTemplateId: string;
-  onSelectTemplate: (tpl: DebuggerTemplate) => void;
   activeLine: number | null;
   errorLine: number | null;
   breakpoints: number[];
@@ -20,8 +17,6 @@ interface DebuggerEditorPanelProps {
 export const DebuggerEditorPanel: React.FC<DebuggerEditorPanelProps> = ({
   code,
   onChangeCode,
-  selectedTemplateId,
-  onSelectTemplate,
   activeLine,
   errorLine,
   breakpoints,
@@ -89,21 +84,9 @@ export const DebuggerEditorPanel: React.FC<DebuggerEditorPanelProps> = ({
     <div className="flex h-full min-h-[420px] flex-col rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
         <div className="flex items-center gap-2">
-          <select
-            value={selectedTemplateId}
-            onChange={(e) => {
-              const tpl = DEBUGGER_TEMPLATES.find((t) => t.id === e.target.value);
-              if (tpl) onSelectTemplate(tpl);
-            }}
-            aria-label="Starter code template"
-            className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            {DEBUGGER_TEMPLATES.map((t) => (
-              <option key={t.id} value={t.id}>
-                Example: {t.name}
-              </option>
-            ))}
-          </select>
+          <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Python Editor
+          </span>
 
           {astPreview && (
             <span

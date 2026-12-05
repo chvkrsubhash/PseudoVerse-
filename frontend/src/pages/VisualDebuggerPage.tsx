@@ -17,14 +17,12 @@ import { Navbar } from '../components/Navbar';
 import { InputConfigPanel } from '../components/visualDebugger/InputConfigPanel';
 import { DebuggerEditorPanel } from '../components/visualDebugger/DebuggerEditorPanel';
 import { DynamicVisualizerCanvas } from '../components/visualDebugger/DynamicVisualizerCanvas';
-import { DEBUGGER_TEMPLATES } from '../visualDebugger/templates';
 import {
   parseAstInDebuggerWorker,
   runTracedInDebuggerWorker,
   terminateDebuggerWorker,
 } from '../visualDebugger/debuggerWorkerManager';
 import type {
-  DebuggerTemplate,
   DebugSessionResult,
   InputParam,
   StaticAstPreview,
@@ -63,13 +61,16 @@ export const VisualDebuggerPage: React.FC = () => {
   const [loginName, setLoginName] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
 
-  const defaultTpl = DEBUGGER_TEMPLATES[0];
-  const [selectedTemplateId, setSelectedTemplateId] = useState(defaultTpl.id);
-  const [code, setCode] = useState(defaultTpl.code);
-  const [entryPoint, setEntryPoint] = useState(defaultTpl.entryPoint);
-  const [params, setParams] = useState<InputParam[]>(defaultTpl.params);
+  const [code, setCode] = useState(
+    `def solve(nums, target):\n    # Write your Python code here\n    for i, x in enumerate(nums):\n        if x == target:\n            return i\n    return -1\n`
+  );
+  const [entryPoint, setEntryPoint] = useState('solve');
+  const [params, setParams] = useState<InputParam[]>([
+    { id: 'p1', name: 'nums', type: 'array', value: '[2, 7, 11, 15]' },
+    { id: 'p2', name: 'target', type: 'int', value: '11' },
+  ]);
   const [stdinText, setStdinText] = useState('');
-  const [expectedOutput, setExpectedOutput] = useState(defaultTpl.expectedOutput ?? '');
+  const [expectedOutput, setExpectedOutput] = useState('');
   const [vizMode, setVizMode] = useState<VisualizationMode>('auto');
   const [vizFullscreen, setVizFullscreen] = useState(false);
 
@@ -135,18 +136,6 @@ export const VisualDebuggerPage: React.FC = () => {
     }, speedMs);
     return () => window.clearInterval(timer);
   }, [isPlaying, session, speedMs, breakpoints]);
-
-  const handleSelectTemplate = (tpl: DebuggerTemplate) => {
-    setSelectedTemplateId(tpl.id);
-    setCode(tpl.code);
-    setEntryPoint(tpl.entryPoint);
-    setParams(tpl.params);
-    setExpectedOutput(tpl.expectedOutput ?? '');
-    setSession(null);
-    setStepIdx(0);
-    setIsPlaying(false);
-    setRunError(null);
-  };
 
   const handleRunAndTrace = async () => {
     setIsExecuting(true);
@@ -462,8 +451,6 @@ export const VisualDebuggerPage: React.FC = () => {
             <DebuggerEditorPanel
               code={code}
               onChangeCode={setCode}
-              selectedTemplateId={selectedTemplateId}
-              onSelectTemplate={handleSelectTemplate}
               activeLine={currentSnap?.line ?? null}
               errorLine={session?.error?.line ?? null}
               breakpoints={breakpoints}
