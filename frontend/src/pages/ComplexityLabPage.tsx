@@ -80,11 +80,11 @@ export const ComplexityLabPage: React.FC = () => {
   const [mode, setMode] = useState<ExecutionMode>('benchmark');
   const [customInput, setCustomInput] = useState<CustomInputConfig>(defaultTpl.defaultInput);
   const [benchmarkConfig, setBenchmarkConfig] = useState<BenchmarkConfig>({
-    sizes: [10, 50, 100, 500, 1000, 5000, 10000],
+    sizes: [10, 50, 100, 500, 1000, 2500],
     startSize: 10,
-    maxSize: 10000,
+    maxSize: 2500,
     intervalStep: 500,
-    repetitions: 3,
+    repetitions: 2,
     seed: 42,
     pattern: 'random',
     customGeneratorCode: '',
@@ -350,10 +350,41 @@ export const ComplexityLabPage: React.FC = () => {
           </div>
           {isRunning && (
             <span className="rounded-full bg-amber-100 px-3 py-1 font-mono text-xs font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-              Executing in isolated Web Worker...
+              {livePoints.length > 0
+                ? `Benchmarking (${livePoints.length}/${benchmarkConfig.sizes.length} sizes)...`
+                : 'Initializing Python WASM & analyzing AST...'}
             </span>
           )}
         </div>
+
+        {/* Instant Complexity Summary Banner */}
+        {(staticAnalysis || empiricalAnalysis) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs dark:border-sky-900 dark:bg-sky-950/30">
+            <div className="flex flex-wrap items-center gap-4">
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Empirical Fit: </span>
+                <strong className="font-mono text-sm text-[#2563EB] dark:text-sky-300">
+                  {empiricalAnalysis?.bestFit ?? 'Analyzing...'}
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Static AST: </span>
+                <strong className="font-mono text-sm text-[#172B4D] dark:text-white">
+                  {staticAnalysis?.estimatedTimeComplexity ?? '—'}
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Aux Space: </span>
+                <strong className="font-mono text-sm text-emerald-700 dark:text-emerald-300">
+                  {staticAnalysis?.estimatedSpaceComplexity ?? '—'}
+                </strong>
+              </div>
+            </div>
+            <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+              Confidence: {empiricalAnalysis?.confidence ?? staticAnalysis?.confidence ?? '—'}
+            </span>
+          </div>
+        )}
 
         {/* Top Split: Left Monaco Editor | Right Input & Benchmark Controls */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

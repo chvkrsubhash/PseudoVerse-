@@ -34,21 +34,40 @@ function runWorkerTask<T>(
     const worker = getOrCreateWorker();
     const id = msgSeq++;
 
-    const timer = window.setTimeout(() => {
+    // Allow up to 45s for initial Pyodide WASM download; once ready or on progress, enforce timeoutMs
+    let timer = window.setTimeout(() => {
       terminateActiveWorker();
       reject(
         new Error(
           `Execution timed out after ${(timeoutMs / 1000).toFixed(1)}s and was terminated to prevent infinite loops.`
         )
       );
-    }, timeoutMs);
+    }, Math.max(45000, timeoutMs));
+
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        terminateActiveWorker();
+        reject(
+          new Error(
+            `Execution timed out after ${(timeoutMs / 1000).toFixed(1)}s and was terminated to prevent infinite loops.`
+          )
+        );
+      }, timeoutMs);
+    };
 
     const handleMessage = (event: MessageEvent) => {
       const data = event.data;
       if (!data || data.id !== id) return;
 
-      if (data.type === 'progress' && data.point && onProgress) {
-        onProgress(data.point as EmpiricalDataPoint);
+      if (data.type === 'pyodide-ready') {
+        resetTimer();
+        return;
+      }
+
+      if (data.type === 'progress' && data.point) {
+        resetTimer();
+        if (onProgress) onProgress(data.point as EmpiricalDataPoint);
         return;
       }
 

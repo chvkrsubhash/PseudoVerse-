@@ -336,6 +336,7 @@ self.onmessage = async (event: MessageEvent) => {
       }
 
       const { py } = await ensurePyodide();
+      self.postMessage({ id, type: 'pyodide-ready' });
       await py.runPythonAsync(PYTHON_AST_ANALYZER);
       py.globals.set('__pv_src', code);
       const jsonStr = (await py.runPythonAsync('__pv_analyze_ast(__pv_src)')) as string;
@@ -377,6 +378,7 @@ self.onmessage = async (event: MessageEvent) => {
       }
 
       const { py, initMs } = await ensurePyodide();
+      self.postMessage({ id, type: 'pyodide-ready' });
       await py.runPythonAsync(PYTHON_AST_ANALYZER);
 
       const tCompile0 = performance.now();
@@ -508,6 +510,7 @@ json.dumps({
       }
 
       const { py } = await ensurePyodide();
+      self.postMessage({ id, type: 'pyodide-ready' });
       await py.runPythonAsync(PYTHON_AST_ANALYZER);
 
       py.globals.set('__pv_raw_code', code);
@@ -577,17 +580,20 @@ for __r in range(__pv_reps):
     __inp = __pv_make_input(__pv_n, __r)
     __tgt = __inp[-1] if isinstance(__inp, list) and len(__inp) > 0 else None
     __pv_ns["__pv_ops__"] = 0
-    tracemalloc.start()
+    __use_mem = (__r == 0 and __pv_n <= 2000)
+    if __use_mem:
+        tracemalloc.start()
     __t0 = time.perf_counter()
     try:
         __res = __pv_solve_fn(__inp, __tgt)
     except TypeError:
         __res = __pv_solve_fn(__inp)
     __t1 = time.perf_counter()
-    _, __pk = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    if __pk > __pv_peak_max:
-        __pv_peak_max = __pk
+    if __use_mem:
+        _, __pk = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        if __pk > __pv_peak_max:
+            __pv_peak_max = __pk
     __pv_times.append((__t1 - __t0) * 1000.0)
     if __pv_use_ops:
         __pv_ops_list.append(__pv_ns.get("__pv_ops__", 0))
