@@ -39,6 +39,7 @@ def __pv_analyze_ast(source_code):
     lines = source_code.splitlines()
     loops = 0
     max_depth = 0
+    has_log_loop = False
     conditionals = 0
     func_calls = 0
     collection_ops = 0
@@ -87,8 +88,12 @@ def __pv_analyze_ast(source_code):
                     "Consider memoization or bottom-up DP if subproblems overlap." if sc >= 2 else None,
                 )
 
+    def is_halving_or_doubling_loop(loop_node):
+        src = ast.unparse(loop_node)
+        return ("// 2" in src) or ("//= 2" in src) or (">> 1" in src) or (">>= 1" in src) or ("*= 2" in src) or ("<< 1" in src)
+
     def walk_depth(node, depth, current_fn=None):
-        nonlocal loops, max_depth, conditionals, func_calls, collection_ops, sorting_ops
+        nonlocal loops, max_depth, has_log_loop, conditionals, func_calls, collection_ops, sorting_ops
         for child in ast.iter_child_nodes(node):
             next_depth = depth
             next_fn = child.name if isinstance(child, ast.FunctionDef) else current_fn
@@ -104,6 +109,13 @@ def __pv_analyze_ast(source_code):
                         "nested-loop",
                         f"Nested loop at depth {next_depth}: multiplies iteration count with outer loop.",
                         "Check if a hash map, sorting, or two-pointer scan can eliminate the inner loop." if next_depth == 2 else None,
+                    )
+                elif isinstance(child, ast.While) and is_halving_or_doubling_loop(child):
+                    has_log_loop = True
+                    add_insight(
+                        child.lineno,
+                        "linear-loop",
+                        "Logarithmic halving/doubling loop (O(log n)): search space shrinks or grows by a factor of 2 each step.",
                     )
                 else:
                     add_insight(
@@ -171,6 +183,9 @@ def __pv_analyze_ast(source_code):
     elif sorting_ops > 0 or (recursion_detected and max_depth >= 1):
         est_time = "O(n log n)"
         est_space = "O(n)"
+    elif max_depth == 1 and has_log_loop and loops <= 2:
+        est_time = "O(log n)"
+        est_space = "O(1)"
     elif max_depth == 1:
         est_time = "O(n)"
         est_space = "O(n)" if ("dict" in aux_ds or "set" in aux_ds or "list" in aux_ds) else "O(1)"

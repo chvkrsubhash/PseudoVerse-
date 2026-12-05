@@ -110,8 +110,23 @@ export function fitEmpiricalComplexity(points: EmpiricalDataPoint[]): EmpiricalA
     );
   }
 
+  const xRatio = Math.max(...xs) / Math.max(1, Math.min(...xs));
+  const yRatio = maxY / Math.max(1e-6, minY);
+  const isStronglySublinear = xRatio >= 20 && yRatio <= 6;
+
   const fits: CurveFitScore[] = [];
   for (const b of BASIS_FUNCTIONS) {
+    if (
+      isStronglySublinear &&
+      (b.name === 'O(n)' ||
+        b.name === 'O(n log n)' ||
+        b.name === 'O(n²)' ||
+        b.name === 'O(n³)' ||
+        b.name === 'O(2ⁿ)' ||
+        b.name === 'O(n!)')
+    ) {
+      continue;
+    }
     const res = fitLinearBasis(xs, ys, b.fn);
     if (res) {
       fits.push({ ...res, complexity: b.name });
